@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Klipko – jednoduchý střih videa pro školní počítače</title>
+<meta name="description" content="Klipko je jednoduchý střihový program pro začátečníky. Automatické titulky, přechody, efekty a hudba – a běží i na slabém školním počítači. Zdarma, bez instalace a bez internetu.">
+<meta property="og:title" content="Klipko – jednoduchý střih videa">
+<meta property="og:description" content="Stříhej videa i na školním počítači. Zdarma, bez instalace, bez internetu.">
+<meta property="og:image" content="img/klipko-start.jpg">
+<meta name="theme-color" content="#0B0B14">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%238B6CFF'/%3E%3Cstop offset='.55' stop-color='%23FF4FA3'/%3E%3Cstop offset='1' stop-color='%23FFB547'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='18' fill='url(%23g)'/%3E%3Cg fill='none' stroke='%23fff' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round' transform='translate(14 14) scale(1.5)'%3E%3Ccircle cx='6' cy='6' r='3'/%3E%3Ccircle cx='6' cy='18' r='3'/%3E%3Cpath d='M20 4 8.12 15.88M14.47 14.48 20 20M8.12 8.12 12 12'/%3E%3C/g%3E%3C/svg%3E">
+<style>
+:root {
+  --bg: #0B0B14; --bg-2: #12121F; --panel: #161626;
+  --raised: rgba(255,255,255,.05); --raised-2: rgba(255,255,255,.09);
+  --line: rgba(255,255,255,.08); --line-2: rgba(255,255,255,.14);
+  --text: #F2F1FA; --text-2: #A9A7C2; --text-3: #6E6C8A;
+  --violet: #8B6CFF; --pink: #FF4FA3; --amber: #FFB547; --cyan: #3DDCD0; --green: #4ADE80; --blue: #3FA9F5;
+  --grad: linear-gradient(120deg, var(--violet), var(--pink) 55%, var(--amber));
+  --ease: cubic-bezier(.22, 1, .36, 1); --spring: cubic-bezier(.34, 1.56, .64, 1);
+  --gut: max(20px, env(safe-area-inset-left), env(safe-area-inset-right));
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0; background: var(--bg); color: var(--text); line-height: 1.55;
+  font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased; overflow-x: hidden;
+}
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(900px 600px at 12% -5%, rgba(139,108,255,.20), transparent 60%),
+    radial-gradient(700px 500px at 95% 15%, rgba(255,79,163,.10), transparent 60%),
+    radial-gradient(800px 600px at 60% 110%, rgba(61,220,208,.07), transparent 60%);
+}
+a { color: inherit; }
+.wrap { width: 100%; max-width: 1120px; margin: 0 auto; padding: 0 var(--gut); }
+svg.i { width: 1.15em; height: 1.15em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+/* --- horní lišta */
+header.top { position: sticky; top: 0; z-index: 10; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  background: rgba(11,11,20,.72); border-bottom: 1px solid var(--line); }
+header.top .wrap { display: flex; align-items: center; gap: 24px; height: 64px; }
+.logo { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; font-size: 20px; letter-spacing: -.02em; text-decoration: none; }
+.logo-mark { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: var(--grad); color: #fff;
+  box-shadow: 0 6px 20px -6px rgba(255,79,163,.7); transition: transform .5s var(--spring); }
+.logo:hover .logo-mark { transform: rotate(-14deg) scale(1.08); }
+.logo-mark svg { width: 19px; height: 19px; }
+nav.links { display: flex; gap: 22px; margin-left: auto; font-size: 15px; }
+nav.links a { color: var(--text-2); text-decoration: none; transition: color .2s; }
+nav.links a:hover { color: var(--text); }
+.top .btn { padding: 9px 16px; font-size: 14px; }
+@media (max-width: 760px) { nav.links { display: none; } .top .btn { margin-left: auto; } }
+
+/* --- tlačítka */
+.btn { display: inline-flex; align-items: center; gap: 10px; border-radius: 14px; padding: 13px 20px; font: inherit; font-weight: 650;
+  text-decoration: none; border: 1px solid var(--line-2); background: var(--raised); color: var(--text); cursor: pointer;
+  transition: transform .3s var(--spring), background .2s, box-shadow .3s; }
+.btn:hover { background: var(--raised-2); transform: translateY(-2px); }
+.btn.primary { border: 0; background: var(--grad); color: #fff; box-shadow: 0 14px 40px -12px rgba(255,79,163,.65); }
+.btn.primary:hover { box-shadow: 0 18px 50px -12px rgba(255,79,163,.85); }
+.btn.big { padding: 18px 28px; font-size: 19px; border-radius: 18px; }
+.btn.big .i { width: 24px; height: 24px; }
+.btn:focus-visible { outline: 3px solid var(--violet); outline-offset: 3px; }
+
+/* --- úvod */
+.hero { padding: 72px 0 40px; text-align: center; }
+.badge { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 99px; font-size: 14px; color: var(--text-2);
+  border: 1px solid var(--line-2); background: var(--raised); }
+.badge b { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 12px var(--green); }
+h1 { font-size: clamp(40px, 7vw, 76px); line-height: 1.02; letter-spacing: -.045em; font-weight: 800; margin: 22px auto 18px; max-width: 14ch; }
+.gt { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.lead { font-size: clamp(17px, 2.1vw, 20px); color: var(--text-2); max-width: 620px; margin: 0 auto 34px; }
+.cta { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.meta { font-size: 14px; color: var(--text-3); display: flex; flex-wrap: wrap; gap: 6px 14px; justify-content: center; }
+.meta span + span::before { content: "·"; margin-right: 14px; color: var(--line-2); }
+.notwin { display: none; margin-top: 4px; font-size: 14px; color: var(--amber); }
+.notwin.show { display: block; }
+
+.shot { margin: 56px auto 0; max-width: 1000px; border-radius: 22px; padding: 10px; position: relative;
+  background: linear-gradient(160deg, rgba(139,108,255,.45), rgba(255,79,163,.18) 40%, rgba(255,255,255,.05) 70%);
+  box-shadow: 0 40px 120px -30px rgba(139,108,255,.45); }
+.shot .bar { display: flex; gap: 7px; padding: 6px 8px 12px; }
+.shot .bar i { width: 11px; height: 11px; border-radius: 50%; background: var(--raised-2); }
+.shot img { display: block; width: 100%; height: auto; border-radius: 14px; }
+
+/* --- sekce */
+section { padding: 88px 0 0; scroll-margin-top: 64px; }
+.kicker { font-size: 13px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--violet); }
+h2 { font-size: clamp(30px, 4.4vw, 46px); line-height: 1.08; letter-spacing: -.035em; margin: 10px 0 14px; font-weight: 800; }
+.sub { color: var(--text-2); font-size: 18px; max-width: 640px; margin: 0 0 40px; }
+
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+@media (max-width: 900px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 600px) { .grid { grid-template-columns: 1fr; } }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 20px; padding: 24px; transition: transform .4s var(--spring), border-color .2s; }
+.card:hover { transform: translateY(-4px); border-color: var(--line-2); }
+.card .ic { width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; margin-bottom: 16px; color: var(--c);
+  background: color-mix(in srgb, var(--c) 16%, transparent); }
+.card .ic .i { width: 23px; height: 23px; }
+.card h3 { margin: 0 0 6px; font-size: 19px; letter-spacing: -.01em; }
+.card p { margin: 0; color: var(--text-2); font-size: 15.5px; }
+
+/* --- kroky */
+.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; counter-reset: s; }
+@media (max-width: 820px) { .steps { grid-template-columns: 1fr; } }
+.step { position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: 20px; padding: 26px 24px 24px; }
+.step::before { counter-increment: s; content: counter(s); display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px;
+  background: var(--grad); color: #fff; font-weight: 800; font-size: 19px; margin-bottom: 16px; }
+.step h3 { margin: 0 0 6px; font-size: 19px; }
+.step p { margin: 0; color: var(--text-2); font-size: 15.5px; }
+kbd, .file { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: .9em; background: var(--raised-2); border: 1px solid var(--line-2);
+  border-radius: 7px; padding: 1px 7px; color: var(--text); white-space: nowrap; }
+
+.callout { display: flex; gap: 16px; align-items: flex-start; margin-top: 16px; padding: 20px 22px; border-radius: 18px;
+  border: 1px solid color-mix(in srgb, var(--c) 35%, transparent); background: color-mix(in srgb, var(--c) 8%, transparent); --c: var(--amber); }
+.callout .i { width: 24px; height: 24px; color: var(--c); margin-top: 2px; }
+.callout h4 { margin: 0 0 4px; font-size: 16.5px; }
+.callout p { margin: 0; color: var(--text-2); font-size: 15.5px; }
+.callout.info { --c: var(--cyan); }
+
+/* mini okno SmartScreen */
+.ss { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+@media (max-width: 700px) { .ss { grid-template-columns: 1fr; } }
+.win { border-radius: 10px; overflow: hidden; background: #0f3a6b; color: #fff; font-family: "Segoe UI", system-ui, sans-serif; border: 1px solid rgba(255,255,255,.12); }
+.win .wb { padding: 22px 22px 18px; }
+.win .wt { font-size: 21px; font-weight: 300; margin: 0 0 10px; }
+.win .wp { font-size: 13px; opacity: .9; margin: 0 0 8px; }
+.win .wl { font-size: 13px; text-decoration: underline; }
+.win .wl.hl, .win .wbtn.hl { outline: 2px solid var(--amber); outline-offset: 3px; border-radius: 3px; }
+.win .wf { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 16px; background: rgba(0,0,0,.18); }
+.win .wbtn { font-size: 13px; padding: 5px 18px; border: 1px solid rgba(255,255,255,.6); }
+.win .cap { display: block; padding: 8px 14px; font-size: 12.5px; background: rgba(0,0,0,.3); color: #cfe0ff; }
+
+/* --- požadavky */
+.req { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+@media (max-width: 900px) { .req { grid-template-columns: repeat(2, 1fr); } }
+.req div { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 20px; }
+.req b { display: block; font-size: 22px; letter-spacing: -.02em; }
+.req span { color: var(--text-2); font-size: 14.5px; }
+
+/* --- otázky */
+.faq { display: grid; gap: 10px; max-width: 820px; }
+details { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 0 22px; transition: border-color .2s; }
+details[open] { border-color: var(--line-2); }
+summary { cursor: pointer; list-style: none; padding: 18px 0; font-weight: 650; font-size: 17px; display: flex; justify-content: space-between; gap: 16px; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: "+"; font-size: 24px; line-height: 1; color: var(--text-3); transition: transform .3s var(--ease); }
+details[open] summary::after { transform: rotate(45deg); }
+details p { margin: 0 0 18px; color: var(--text-2); }
+details code { font-family: ui-monospace, Consolas, monospace; font-size: .92em; color: var(--text); }
+
+/* --- závěr */
+.final { margin-top: 96px; text-align: center; padding: 56px 24px; border-radius: 28px; border: 1px solid var(--line-2);
+  background: radial-gradient(600px 300px at 50% 0%, rgba(139,108,255,.25), transparent 70%), var(--bg-2); }
+.final h2 { margin-top: 0; }
+footer { padding: 48px 0 calc(40px + env(safe-area-inset-bottom)); color: var(--text-3); font-size: 14px; }
+footer .wrap { display: flex; flex-wrap: wrap; gap: 10px 24px; justify-content: space-between; }
+footer a { color: var(--text-2); }
+
+.reveal { opacity: 0; transform: translateY(18px); transition: opacity .8s var(--ease), transform .8s var(--ease); }
+.reveal.in { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; transition: none; } * { scroll-behavior: auto !important; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-scissors" viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.12 15.88M14.47 14.48 20 20M8.12 8.12 12 12"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v12M7 11l5 5 5-5M4 20h16"/></symbol>
+  <symbol id="i-guide" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></symbol>
+  <symbol id="i-cc" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 10.5a2 2 0 1 0 0 3M16 10.5a2 2 0 1 0 0 3"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/></symbol>
+  <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></symbol>
+  <symbol id="i-chip" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="M12 8v5M12 16h.01"/></symbol>
+  <symbol id="i-win" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01"/></symbol>
+  <symbol id="i-git" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol>
+</svg>
+
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="#"><span class="logo-mark"><svg class="i"><use href="#i-scissors"/></svg></span>Klipko</a>
+    <nav class="links" aria-label="Sekce">
+      <a href="#funkce">Co umí</a>
+      <a href="#spusteni">Jak spustit</a>
+      <a href="#pozadavky">Požadavky</a>
+      <a href="#otazky">Otázky</a>
+    </nav>
+    <a class="btn primary dl" href="https://github.com/seewa7/klipko/releases/latest/download/Klipko-Windows.zip"><svg class="i"><use href="#i-download"/></svg>Stáhnout</a>
+  </div>
+</header>
+
+<main>
+  <div class="hero wrap">
+    <span class="badge"><b></b><span id="ver">Zdarma · bez instalace · bez internetu</span></span>
+    <h1>Stříhej videa i na <span class="gt">školním počítači</span></h1>
+    <p class="lead">Klipko je jednoduchý střihový program pro lidi, kteří video nikdy nestříhali. Umí titulky z řeči, přechody, efekty i hudbu – a rozjede se i na slabém PC.</p>
+    <div class="cta">
+      <a class="btn primary big dl" href="https://github.com/seewa7/klipko/releases/latest/download/Klipko-Windows.zip">
+        <svg class="i"><use href="#i-download"/></svg>Stáhnout pro Windows
+      </a>
+      <div class="meta"><span>Windows 10 a 11</span><span id="size">ZIP · cca 640 MB</span><span><a href="#spusteni">Jak spustit?</a></span></div>
+      <div class="notwin" id="notwin">Tohle zařízení nevypadá jako Windows – Klipko si stáhni na školním počítači.</div>
+    </div>
+    <figure class="shot reveal" style="margin-bottom:0">
+      <div class="bar" aria-hidden="true"><i></i><i></i><i></i></div>
+      <img src="img/klipko-start.jpg" width="1800" height="1068" alt="Úvodní obrazovka Klipka: volba mezi průvodcem krok za krokem a plným editorem">
+    </figure>
+  </div>
+
+  <section id="funkce">
+    <div class="wrap">
+      <div class="kicker">Co umí</div>
+      <h2>Funkce drahých programů,<br>ovládání pro začátečníky</h2>
+      <p class="sub">Žádné stovky tlačítek. Klipko tě provede krok za krokem, nebo ti rovnou dá plný editor s časovou osou.</p>
+      <div class="grid">
+        <div class="card reveal" style="--c:var(--violet)"><div class="ic"><svg class="i"><use href="#i-guide"/></svg></div><h3>Průvodce krok za krokem</h3><p>Nahraješ videa, seřadíš je, sestříháš, přidáš přechody, titulky a hudbu. Na všechno ti stačí kliknout na „Další“.</p></div>
+        <div class="card reveal" style="--c:var(--pink)"><div class="ic"><svg class="i"><use href="#i-cc"/></svg></div><h3>Automatické titulky</h3><p>Klipko si samo poslechne, co se ve videu říká, a napíše titulky. Přepis řeči běží přímo v počítači, i bez internetu.</p></div>
+        <div class="card reveal" style="--c:var(--amber)"><div class="ic"><svg class="i"><use href="#i-spark"/></svg></div><h3>Přechody, efekty a nálepky</h3><p>Prolínačky, barevné filtry, animované texty a emoji nálepky. Co vidíš v náhledu, to dostaneš i v hotovém videu.</p></div>
+        <div class="card reveal" style="--c:var(--cyan)"><div class="ic"><svg class="i"><use href="#i-music"/></svg></div><h3>Hudba a zvuky</h3><p>Podkresová hudba a zvukové efekty jsou přibalené. Hudba se sama ztiší, když ve videu někdo mluví.</p></div>
+        <div class="card reveal" style="--c:var(--green)"><div class="ic"><svg class="i"><use href="#i-chip"/></svg></div><h3>Běží i na slabém PC</h3><p>Stříhá se z lehkých náhledových kopií a export využije grafickou kartu, když nějakou máš. Pro starší stroje je tu úsporný režim.</p></div>
+        <div class="card reveal" style="--c:var(--blue)"><div class="ic"><svg class="i"><use href="#i-lock"/></svg></div><h3>Nic neinstaluje, nic neposílá</h3><p>Rozbalíš a jede to. Žádný účet ani reklamy. Tvoje videa zůstávají jen v tvém počítači.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="spusteni">
+    <div class="wrap">
+      <div class="kicker">Jak spustit</div>
+      <h2>Tři kroky a stříháš</h2>
+      <p class="sub">Klipko se neinstaluje. Je to jedna složka, kterou si dáš, kam chceš, třeba na plochu nebo na flashku.</p>
+      <div class="steps">
+        <div class="step reveal"><h3>Stáhni</h3><p>Klikni na <a class="dl" href="https://github.com/seewa7/klipko/releases/latest/download/Klipko-Windows.zip">Stáhnout pro Windows</a>. Soubor <span class="file">Klipko-Windows.zip</span> se uloží do Stažených souborů.</p></div>
+        <div class="step reveal"><h3>Rozbal</h3><p>Na ZIP klikni pravým tlačítkem a vyber <b>Extrahovat vše…</b> Bez rozbalení to nepůjde – Klipko neumí běžet zevnitř ZIPu.</p></div>
+        <div class="step reveal"><h3>Spusť</h3><p>V rozbalené složce <span class="file">Klipko</span> poklepej na <span class="file">Spustit Klipko.bat</span>. Otevře se okno Klipka.</p></div>
+      </div>
+
+      <div class="callout reveal">
+        <svg class="i"><use href="#i-shield"/></svg>
+        <div><h4>Windows napíše „Systém Windows ochránil váš počítač“?</h4>
+        <p>To je normální: Windows tak upozorní na každý program stažený z internetu, který nemá placený podpis. Klikni na <b>Další informace</b> a pak na <b>Přesto spustit</b>. Ukáže se to jen napoprvé.</p></div>
+      </div>
+      <div class="ss reveal" aria-hidden="true">
+        <div class="win"><div class="wb"><p class="wt">Systém Windows ochránil váš počítač</p><p class="wp">Filtr Microsoft Defender SmartScreen zabránil spuštění nerozpoznané aplikace…</p><span class="wl hl">Další informace</span></div><div class="wf"><span class="wbtn">Nespouštět</span></div><span class="cap">1. Klikni na „Další informace“</span></div>
+        <div class="win"><div class="wb"><p class="wt">Systém Windows ochránil váš počítač</p><p class="wp">Aplikace: Spustit Klipko.bat<br>Vydavatel: Neznámý vydavatel</p></div><div class="wf"><span class="wbtn hl">Přesto spustit</span><span class="wbtn">Nespouštět</span></div><span class="cap">2. Pak na „Přesto spustit“</span></div>
+      </div>
+      <div class="callout info reveal">
+        <svg class="i"><use href="#i-win"/></svg>
+        <div><h4>Vedle Klipka se otevře černé okno – nech ho být</h4>
+        <p>V něm Klipko běží. Až budeš hotový, zavři ho a Klipko se vypne. Kdyby se okno Klipka neotevřelo samo, zadej do prohlížeče adresu <span class="file">127.0.0.1:8765</span>.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="pozadavky">
+    <div class="wrap">
+      <div class="kicker">Požadavky</div>
+      <h2>Stačí obyčejný školní počítač</h2>
+      <p class="sub">Klipko je dělané pro učebny s průměrnými stroji. Na novějším notebooku bude o to svižnější.</p>
+      <div class="req">
+        <div class="reveal"><b>Windows 10 / 11</b><span>64bitová verze</span></div>
+        <div class="reveal"><b>4 GB RAM</b><span>doporučeno 8 GB</span></div>
+        <div class="reveal"><b>1,5 GB místa</b><span>program + prostor na videa</span></div>
+        <div class="reveal"><b>Bez internetu</b><span>po stažení funguje offline</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="otazky">
+    <div class="wrap">
+      <div class="kicker">Časté otázky</div>
+      <h2>Když něco nejde</h2>
+      <div class="faq">
+        <details><summary>Kam se uloží hotové video?</summary><p>Po kliknutí na „Uložit video“ Klipko video vytvoří a nabídne ho ke stažení. Najdeš ho ve složce <b>Stažené soubory</b>, odkud ho můžeš nahrát kam chceš.</p></details>
+        <details><summary>Kde je můj rozpracovaný projekt?</summary><p>Ve složce <code>Klipko\app\workspace</code>. Klipko ukládá průběžně samo. Když chceš pokračovat na jiném počítači, zkopíruj celou složku Klipko, třeba na flashku.</p></details>
+        <details><summary>Proč je to tak velké?</summary><p>Většinu z 640 MB tvoří model pro automatické titulky (přes 500 MB). Díky němu se řeč přepisuje přímo v počítači, bez internetu a bez posílání tvých videí někam ven.</p></details>
+        <details><summary>Po dvojkliku se nic nestane nebo okno hned zmizí.</summary><p>Zkontroluj, že jsi ZIP opravdu <b>rozbalil</b> a spouštíš soubor z rozbalené složky. Pokud to pořád nejde, škola může mít spouštění programů zakázané – zeptej se správce sítě.</p></details>
+        <details><summary>Titulky trvají dlouho.</summary><p>Přepis řeči je pro počítač nejtěžší úkol. Na slabém PC může minutové video trvat i několik minut. Klipko mezitím můžeš dál používat.</p></details>
+        <details><summary>Jak Klipko odstraním?</summary><p>Prostě smaž složku Klipko. Nic se neinstalovalo, takže nikde nic nezůstane.</p></details>
+        <details><summary>Funguje to na Macu nebo na mobilu?</summary><p>Ke stažení je zatím jen verze pro Windows. Na Macu jde Klipko spustit ze zdrojového kódu podle návodu na <a href="https://github.com/seewa7/klipko">GitHubu</a>.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <div class="wrap">
+    <div class="final reveal">
+      <h2>Tak co, jdeme stříhat?</h2>
+      <p class="sub" style="margin:0 auto 28px">Stáhni Klipko, rozbal a za minutu máš první střih.</p>
+      <a class="btn primary big dl" href="https://github.com/seewa7/klipko/releases/latest/download/Klipko-Windows.zip"><svg class="i"><use href="#i-download"/></svg>Stáhnout pro Windows</a>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Klipko · seminární práce</span>
+    <span><a href="architektura.html">Jak je Klipko postavené</a> · <a href="https://github.com/seewa7/klipko">Zdrojový kód</a> · <a href="https://github.com/seewa7/klipko/releases">Všechny verze</a></span>
+  </div>
+</footer>
+
+<script>
+// Verze a velikost z posledního vydání na GitHubu (když to nevyjde, zůstane výchozí text).
+fetch('https://api.github.com/repos/seewa7/klipko/releases/latest')
+  .then(r => r.ok ? r.json() : Promise.reject())
+  .then(rel => {
+    const a = (rel.assets || []).find(x => x.name === 'Klipko-Windows.zip');
+    const v = (rel.tag_name || '').replace(/^v/, '');
+    if (v) document.getElementById('ver').textContent = `Verze ${v} · zdarma · bez instalace`;
+    if (a) document.getElementById('size').textContent = `ZIP · ${Math.round(a.size / 1e6)} MB`;
+  }).catch(() => {});
+
+// Na Macu, mobilu apod. upozorníme, že je to program pro Windows.
+if (!/Windows/i.test(navigator.userAgent)) document.getElementById('notwin').classList.add('show');
+
+// Jemné vyjetí prvků při scrollování.
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
+document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+</script>
+</body>
+</html>

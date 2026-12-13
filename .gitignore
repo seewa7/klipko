@@ -1,0 +1,16 @@
+workspace/
+__pycache__/
+*.pyc
+bin/*
+!bin/.gitkeep
+models/*
+!models/.gitkeep
+.DS_Store
+
+# jen pro tento počítač – do repozitáře nepatří
+.claude/
+reel-*/
+dist/
+packaging/cache/
+architektura.html
+Klipko-architektura.html

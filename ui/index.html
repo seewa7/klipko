@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Klipko</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- Ikony (SVG sprite) – používají se přes <svg><use href="#i-..."/></svg> -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <linearGradient id="grad" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#8B6CFF"/><stop offset=".55" stop-color="#FF4FA3"/><stop offset="1" stop-color="#FFB547"/>
+      </linearGradient>
+    </defs>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.2-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1.2" fill="currentColor" stroke="none"/><rect x="14" y="4" width="4" height="16" rx="1.2" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 20 9 12l10-8z"/><path d="M5 19V5"/></symbol>
+    <symbol id="i-fwd" viewBox="0 0 24 24"><path d="m5 4 10 8-10 8z"/><path d="M19 5v14"/></symbol>
+    <symbol id="i-scissors" viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.12 15.88M14.47 14.48 20 20M8.12 8.12 12 12"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></symbol>
+    <symbol id="i-redo" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v12M7 11l5 5 5-5M4 20h16"/></symbol>
+    <symbol id="i-text" viewBox="0 0 24 24"><path d="M4 7V4h16v3M9 20h6M12 4v16"/></symbol>
+    <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></symbol>
+    <symbol id="i-film" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 3v18M17 3v18M3 8h4M3 16h4M17 8h4M17 16h4"/></symbol>
+    <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="m19 15 .7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/></symbol>
+    <symbol id="i-zoom-in" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3M11 8v6M8 11h6"/></symbol>
+    <symbol id="i-zoom-out" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3M8 11h6"/></symbol>
+    <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 2 4.2 2 8 0 5.5-4.8 10-10 10Z"/><path d="M2 21c0-3 1.9-5.4 5.1-6"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+    <symbol id="i-volume" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></symbol>
+    <symbol id="i-transition" viewBox="0 0 24 24"><rect x="2" y="6" width="11" height="12" rx="2"/><rect x="11" y="6" width="11" height="12" rx="2" stroke-dasharray="2.5 2.5"/></symbol>
+    <symbol id="i-smile" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 11 9-8 9 8"/><path d="M5 10v10h14V10"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-cursor" viewBox="0 0 24 24"><path d="m4 4 7 17 2.5-7.5L21 11z"/></symbol>
+  </svg>
+
+  <!-- SVG filtry vzhledu klipů (plní je js/looks.js) -->
+  <svg id="look-defs" width="0" height="0" style="position:absolute" aria-hidden="true"></svg>
+
+  <!-- Animované pozadí (v úsporném režimu se vypne) -->
+  <div class="bg" aria-hidden="true">
+    <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+    <div class="grain"></div>
+  </div>
+
+  <!-- =========================== ÚVODNÍ OBRAZOVKA =========================== -->
+  <section id="welcome" class="welcome">
+    <div class="welcome-inner">
+      <div class="logo big">
+        <span class="logo-mark"><svg><use href="#i-scissors"/></svg></span>
+        <span class="logo-text">Klipko</span>
+      </div>
+      <h1 class="welcome-title">Jak chceš <span class="grad-text">stříhat?</span></h1>
+      <p class="welcome-sub">Z průvodce můžeš kdykoli přejít do plného editoru.</p>
+
+      <!-- jednoduchý průvodce, nebo rovnou plný editor -->
+      <div class="modes" id="modes">
+        <button class="tpl mode" data-mode="guide" style="--c:#3DDCD0;--i:0">
+          <span class="tpl-emoji">🧭</span>
+          <h3>Krok za krokem</h3>
+          <p>Provedu tě vším po jednom: nahraješ videa, seřadíš je, sestříháš, přidáš přechody, titulky, efekty a hudbu.</p>
+          <span class="tpl-meta"><span class="pill">Doporučeno pro začátečníky</span></span>
+        </button>
+        <button class="tpl mode" data-mode="editor" style="--c:#8B6CFF;--i:1">
+          <span class="tpl-emoji">🎛️</span>
+          <h3>Rovnou do editoru</h3>
+          <p>Všechny nástroje najednou: časová osa, stopy, vlastnosti klipů. Pro ty, kdo už vědí, co chtějí.</p>
+          <span class="tpl-meta"><span class="pill">Pro pokročilé</span></span>
+        </button>
+      </div>
+      <button class="link-btn" id="continue-btn" hidden>
+        Pokračovat v rozdělaném projektu →
+      </button>
+    </div>
+  </section>
+
+  <!-- =============================== EDITOR =============================== -->
+  <div id="app" class="app" hidden>
+    <header class="topbar">
+      <button class="logo" id="home-btn" title="Zpět na úvod">
+        <span class="logo-mark"><svg><use href="#i-scissors"/></svg></span>
+        <span class="logo-text">Klipko</span>
+      </button>
+
+      <input id="project-name" class="project-name" spellcheck="false" aria-label="Název projektu">
+
+      <div class="topbar-mid">
+        <div class="history">
+          <button class="icon-btn" id="undo-btn" data-tip="Zpět (Ctrl+Z)"><svg><use href="#i-undo"/></svg></button>
+          <button class="icon-btn" id="redo-btn" data-tip="Znovu (Ctrl+Y)"><svg><use href="#i-redo"/></svg></button>
+        </div>
+        <div class="segmented" id="format-switch" role="radiogroup" aria-label="Formát videa">
+          <span class="seg-indicator"></span>
+          <button data-format="landscape" role="radio"><i class="shape s169"></i>Na šířku</button>
+          <button data-format="portrait" role="radio"><i class="shape s916"></i>Na výšku</button>
+          <button data-format="square" role="radio"><i class="shape s11"></i>Čtverec</button>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <span class="save-state" id="save-state"><span class="dot"></span><span class="label">Uloženo</span></span>
+        <button class="icon-btn" id="eco-btn" data-tip="Úsporný režim – méně animací pro slabší PC"><svg><use href="#i-leaf"/></svg></button>
+        <button class="btn" id="full-editor-btn" hidden data-tip="Ukáže všechny nástroje – časovou osu, stopy a vlastnosti">🎛️ <span>Plný editor</span></button>
+        <button class="btn magic-btn" id="magic-btn" data-tip="Odstraní ticho, přidá přechody, titulky, hudbu a nadpis"><svg><use href="#i-sparkles"/></svg><span>Udělej to za mě</span></button>
+        <button class="btn primary shine" id="export-btn"><svg><use href="#i-download"/></svg>Uložit video</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <!-- průvodce „Krok za krokem“ (jen v jednoduchém režimu, guide.js) -->
+      <section class="guide card" id="guide"></section>
+
+      <!-- levý panel -->
+      <aside class="sidebar">
+        <nav class="rail" id="rail">
+          <span class="rail-indicator"></span>
+          <button data-panel="media" class="active"><svg><use href="#i-film"/></svg><span>Média</span></button>
+          <button data-panel="text"><svg><use href="#i-text"/></svg><span>Text</span></button>
+          <button data-panel="sounds"><svg><use href="#i-music"/></svg><span>Zvuky</span></button>
+          <button data-panel="transitions"><svg><use href="#i-transition"/></svg><span>Přechody</span></button>
+          <button data-panel="effects"><svg><use href="#i-zoom-in"/></svg><span>Efekty</span></button>
+          <button data-panel="stickers"><svg><use href="#i-smile"/></svg><span>Nálepky</span></button>
+        </nav>
+        <div class="panel card" id="panel"></div>
+      </aside>
+
+      <!-- náhled -->
+      <section class="preview card">
+        <div class="stage-wrap" id="stage-wrap">
+          <div class="stage" id="stage" data-format="landscape">
+            <!-- obě vrstvy obrazu v jednom obalu – efekty kamery zvětšují celý obraz najednou -->
+            <div class="vlayers" id="vlayers">
+              <div class="layer" id="layer0"><video playsinline preload="auto"></video><img alt=""></div>
+              <div class="layer" id="layer1"><video playsinline preload="auto"></video><img alt=""></div>
+            </div>
+            <div class="sticker-layer" id="sticker-layer"></div>
+            <div class="text-layer" id="text-layer"></div>
+            <div class="stage-empty" id="stage-empty">
+              <div class="pulse-ring"><svg><use href="#i-film"/></svg></div>
+              <p>Tady uvidíš svoje video</p>
+            </div>
+          </div>
+        </div>
+        <div class="transport">
+          <span class="timecode" id="tc-now">0:00.0</span>
+          <div class="transport-btns">
+            <button class="icon-btn" id="to-start" data-tip="Na začátek (Home)"><svg><use href="#i-back"/></svg></button>
+            <button class="play-btn" id="play-btn" aria-label="Přehrát"><svg><use href="#i-play"/></svg></button>
+            <button class="icon-btn" id="to-end" data-tip="Na konec (End)"><svg><use href="#i-fwd"/></svg></button>
+          </div>
+          <span class="timecode dim" id="tc-total">0:00.0</span>
+        </div>
+      </section>
+
+      <!-- vlastnosti -->
+      <aside class="inspector card" id="inspector"></aside>
+    </main>
+
+    <!-- časová osa -->
+    <section class="timeline card">
+      <div class="tl-toolbar">
+        <div class="tool-group">
+          <button class="tool-btn" id="split-btn" data-tip="Rozdělit klip na pozici přehrávání (S)"><svg><use href="#i-scissors"/></svg>Rozdělit</button>
+          <button class="tool-btn" id="delete-btn" data-tip="Smazat vybraný klip (Delete)"><svg><use href="#i-trash"/></svg>Smazat</button>
+          <span class="sep"></span>
+          <button class="tool-btn magic" id="autosub-btn" data-tip="Automaticky vytvořit titulky z řeči"><svg><use href="#i-sparkles"/></svg>Auto titulky</button>
+          <button class="tool-btn magic" id="silence-btn" data-tip="Vystřihnout pauzy, kde nikdo nemluví"><svg><use href="#i-scissors"/></svg>Odstranit ticho</button>
+        </div>
+        <div class="tool-group">
+          <button class="icon-btn sm" id="zoom-out"><svg><use href="#i-zoom-out"/></svg></button>
+          <input type="range" id="zoom" min="10" max="200" value="60" aria-label="Přiblížení časové osy">
+          <button class="icon-btn sm" id="zoom-in"><svg><use href="#i-zoom-in"/></svg></button>
+        </div>
+      </div>
+      <div class="tl-body">
+        <div class="tl-heads">
+          <div class="tl-head ruler-head"></div>
+          <div class="tl-head" data-track="video"><span class="chip v"><svg><use href="#i-film"/></svg></span>Video</div>
+          <div class="tl-head" data-track="effect"><span class="chip e"><svg><use href="#i-zoom-in"/></svg></span>Efekty</div>
+          <div class="tl-head" data-track="text"><span class="chip t"><svg><use href="#i-text"/></svg></span>Text</div>
+          <div class="tl-head" data-track="sticker"><span class="chip s"><svg><use href="#i-smile"/></svg></span>Nálepky</div>
+          <div class="tl-head" data-track="audio"><span class="chip a"><svg><use href="#i-music"/></svg></span>Zvuk</div>
+        </div>
+        <div class="tl-scroll" id="tl-scroll">
+          <div class="tl-content" id="tl-content">
+            <div class="ruler" id="ruler"></div>
+            <div class="track" data-track="video" id="track-video"></div>
+            <div class="track" data-track="effect" id="track-effect"></div>
+            <div class="track" data-track="text" id="track-text"></div>
+            <div class="track" data-track="sticker" id="track-sticker"></div>
+            <div class="track" data-track="audio" id="track-audio"></div>
+            <div class="playhead" id="playhead"><span class="ph-head"></span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- přetahování souborů do okna -->
+  <div class="drop-overlay" id="drop-overlay" hidden>
+    <div class="drop-box">
+      <div class="drop-icon"><svg><use href="#i-upload"/></svg></div>
+      <h2>Pusť to sem!</h2>
+      <p>Videa, fotky i hudbu přidám do knihovny.</p>
+    </div>
+  </div>
+
+  <!-- okno (export, potvrzení…) -->
+  <div class="modal-backdrop" id="modal" hidden>
+    <div class="modal card" role="dialog" aria-modal="true">
+      <button class="icon-btn modal-close" data-close aria-label="Zavřít"><svg><use href="#i-x"/></svg></button>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <input type="file" id="file-input" multiple accept="video/*,image/*,audio/*" hidden>
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+  <div class="tooltip" id="tooltip" role="tooltip"></div>
+  <canvas id="confetti" class="confetti"></canvas>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

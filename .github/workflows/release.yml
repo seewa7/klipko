@@ -1,0 +1,64 @@
+# Sestaví přenosné Klipko pro Windows, otestuje ho na Windows a nahraje do vydání.
+#
+#   git tag v0.1.1 && git push origin v0.1.1   → nové vydání ke stažení na webu
+#   Actions → „Windows balíček“ → Run workflow → jen sestavení + test (bez vydání)
+name: Windows balíček
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  PYTHONUTF8: "1"
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Mezipaměť stažených souborů
+        uses: actions/cache@v4
+        with:
+          path: |
+            packaging/cache
+            models
+          key: klipko-deps-${{ hashFiles('packaging/build_windows.py') }}
+
+      - name: Sestavení balíčku
+        run: python packaging/build_windows.py --download-model --release
+
+      - name: Kouřový test (přibalený Python, FFmpeg, whisper, export)
+        run: python packaging/smoke_test.py dist/Klipko
+
+      - name: Test na čistém rozbalení ZIPu
+        shell: pwsh
+        run: |
+          Expand-Archive dist/Klipko-Windows.zip -DestinationPath unzipped
+          python packaging/smoke_test.py unzipped/Klipko
+
+      - name: Vydání
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          $notes = "Přenosné Klipko pro Windows 10/11 (64bit). Rozbal ZIP a spusť „Spustit Klipko.bat“. Návod: https://${{ github.repository_owner }}.github.io/klipko/"
+          gh release create "${{ github.ref_name }}" dist/Klipko-Windows.zip --title "Klipko ${{ github.ref_name }}" --notes "$notes"
+
+      - name: Balíček jako artefakt (ruční spuštění)
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Klipko-Windows
+          path: dist/Klipko-Windows.zip
+          retention-days: 7
