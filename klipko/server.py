@@ -9,6 +9,8 @@ from __future__ import annotations
 import json
 import mimetypes
 import re
+import socket
+import sys
 import threading
 import uuid
 from http import HTTPStatus
@@ -280,10 +282,21 @@ class Handler(BaseHTTPRequestHandler):
         return self.send_json(item)
 
 
+class Server(ThreadingHTTPServer):
+    """Na Windows SO_REUSEADDR dovolí obsadit port, který už někdo poslouchá – druhé Klipko
+    by se pak tiše „přilepilo“ na stejný port. Proto tam chceme port výhradně pro sebe."""
+    allow_reuse_address = sys.platform != "win32"
+
+    def server_bind(self):
+        if sys.platform == "win32":
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        super().server_bind()
+
+
 def start(port: int = 0) -> ThreadingHTTPServer:
     ensure_dirs()
     get_library()
-    httpd = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    httpd = Server(("127.0.0.1", port), Handler)
     httpd.daemon_threads = True
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     # Výběr enkodéru chvíli trvá – zjistíme ho dopředu, ať je export hned připravený.

@@ -76,6 +76,8 @@ def running_klipko(port: int) -> bool:
 def start_server(port: int | None):
     if port is not None:
         return server.start(port)
+    if running_klipko(DEFAULT_PORT):
+        return None
     try:
         return server.start(DEFAULT_PORT)
     except OSError:
