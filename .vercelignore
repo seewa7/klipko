@@ -1,0 +1,5 @@
+# Na Vercel jde jen stahovací web (docs/). Samotné Klipko je program pro Windows,
+# na serveru neběží – bez tohohle by Vercel zkoušel spustit Python.
+/*
+!/docs
+!/vercel.json
