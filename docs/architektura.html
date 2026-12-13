@@ -1,0 +1,1077 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Architektura Klipka</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: jeden sloupec jako dokumentace, každá kapitola je „stopa“ v barvách Klipka
+   (fialová = rozhraní, tyrkysová = backend, jantarová = nástroje). Vzhled přebírá
+   tmavé barvy samotného programu (ui/css/style.css), proto jen tmavé téma. */
+:root {
+  --bg: #0B0B14;
+  --surface: #131322;
+  --surface-2: #1A1A2D;
+  --line: rgba(255, 255, 255, .09);
+  --line-2: rgba(255, 255, 255, .16);
+  --text: #F2F1FA;
+  --muted: #A9A7C2;
+  --faint: #737191;
+
+  --ui: #8B6CFF;        /* rozhraní */
+  --be: #3DDCD0;        /* backend */
+  --tool: #FFB547;      /* nástroje */
+  --pink: #FF4FA3;
+  --disk: #9AA3B8;
+
+  --t-video: #7C5CFF;
+  --t-effect: #3FA9F5;
+  --t-text: #FF4FA3;
+  --t-sticker: #F5A524;
+  --t-audio: #22C7B8;
+
+  --display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --body: "Manrope", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Consolas, monospace;
+
+  --r: 12px;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.6 var(--body);
+  -webkit-font-smoothing: antialiased;
+}
+.wrap {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+h1, h2, h3 { font-family: var(--display); line-height: 1.15; text-wrap: balance; margin: 0; }
+h2 { font-size: clamp(26px, 4vw, 34px); font-weight: 800; letter-spacing: -.01em; }
+h3 { font-size: 18px; font-weight: 600; }
+p { margin: 0; }
+code, .mono { font-family: var(--mono); font-size: .86em; }
+code { background: var(--surface-2); border: 1px solid var(--line); border-radius: 5px; padding: 1px 5px; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--ui); outline-offset: 2px; border-radius: 6px; }
+
+/* ---------- úvod ---------- */
+.hero { padding-block: 56px 40px; display: grid; gap: 28px; }
+.eyebrow {
+  font: 600 12px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted);
+  display: flex; align-items: center; gap: 10px;
+}
+.rec { width: 9px; height: 9px; border-radius: 50%; background: var(--pink); box-shadow: 0 0 0 4px rgba(255, 79, 163, .18); }
+.hero h1 { font-size: clamp(40px, 8vw, 76px); font-weight: 800; letter-spacing: -.025em; }
+.hero h1 span {
+  background: linear-gradient(110deg, var(--ui), var(--pink) 55%, var(--tool));
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.lead { font-size: 18px; color: var(--muted); max-width: 64ch; }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
+.fact { background: var(--surface); padding: 16px 18px; display: grid; gap: 2px; }
+.fact b { font: 800 28px/1.1 var(--display); font-variant-numeric: tabular-nums; }
+.fact span { font-size: 13px; color: var(--muted); }
+.toc { display: flex; flex-wrap: wrap; gap: 8px; }
+.toc a {
+  text-decoration: none; font-size: 13px; color: var(--muted); padding: 6px 12px;
+  border: 1px solid var(--line); border-radius: 999px; transition: color .15s, border-color .15s;
+}
+.toc a:hover { color: var(--text); border-color: var(--line-2); }
+
+/* ---------- kapitoly ---------- */
+section { padding-block: 56px; border-top: 1px solid var(--line); scroll-margin-top: 12px; }
+.head { display: grid; gap: 10px; margin-bottom: 28px; max-width: 70ch; }
+.head .tc { font: 500 12px/1 var(--mono); color: var(--faint); letter-spacing: .06em; }
+.head p { color: var(--muted); }
+
+.legend { display: flex; flex-wrap: wrap; gap: 16px; font-size: 13px; color: var(--muted); }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+
+/* ---------- tři vrstvy + průzkumník modulů ---------- */
+.explorer { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.stack { display: grid; gap: 0; }
+.layer {
+  border: 1px solid var(--line); border-radius: var(--r); background: var(--surface);
+  padding: 16px; display: grid; gap: 12px; position: relative;
+  border-left: 3px solid var(--c);
+}
+.layer-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 12px; }
+.layer-top h3 { color: var(--c); }
+.layer-top span { font-size: 13px; color: var(--muted); }
+.group { display: grid; gap: 6px; }
+.group-name { font: 600 11px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--faint); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  font: 500 13px/1 var(--mono); padding: 7px 10px; border-radius: 7px; cursor: pointer;
+  color: var(--text); background: var(--surface-2); border: 1px solid var(--line);
+  transition: border-color .15s, background .15s, transform .15s;
+}
+.chip:hover { border-color: var(--c); }
+.chip[aria-pressed="true"] { background: color-mix(in srgb, var(--c) 22%, var(--surface-2)); border-color: var(--c); }
+.chip.dim { opacity: .35; }
+.chip.rel { border-color: var(--c); }
+.link {
+  display: flex; align-items: center; justify-content: center; gap: 10px; padding-block: 10px;
+  font: 500 12px/1.3 var(--mono); color: var(--muted); text-align: center;
+}
+.link::before, .link::after { content: ""; flex: 0 0 1px; height: 22px; background: var(--line-2); }
+.link b { color: var(--text); font-weight: 500; }
+
+.detail {
+  position: sticky; top: max(12px, env(safe-area-inset-top, 0px));
+  border: 1px solid var(--line-2); border-radius: var(--r); background: var(--surface);
+  padding: 20px; display: grid; gap: 14px;
+}
+.detail .kind { font: 600 11px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--c); }
+.detail h3 { font: 600 24px/1.1 var(--mono); }
+.detail .loc { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); }
+.detail .bar { flex: 1; height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
+.detail .bar i { display: block; height: 100%; background: var(--c); border-radius: 3px; }
+.detail .sub { font: 600 11px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--faint); }
+.detail .none { font-size: 13px; color: var(--faint); }
+.detail .chips .chip { font-size: 12px; padding: 5px 8px; }
+
+/* ---------- technologie ---------- */
+.tech { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+.tcard { border: 1px solid var(--line); border-radius: var(--r); padding: 16px; display: grid; gap: 8px; align-content: start; background: var(--surface); }
+.tcard .where { font: 500 12px/1.3 var(--mono); color: var(--c); }
+.tcard h3 { font-size: 17px; }
+.tcard p { font-size: 14px; color: var(--muted); }
+.note { margin-top: 16px; font-size: 14px; color: var(--muted); }
+
+/* ---------- graf kódu ---------- */
+.code-chart { display: grid; gap: 6px; }
+.crow { display: grid; grid-template-columns: 130px minmax(0, 1fr) 48px; align-items: center; gap: 12px; font-size: 13px; }
+.crow .n { font-family: var(--mono); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.crow .track { height: 14px; background: var(--surface); border-radius: 4px; position: relative; overflow: hidden; }
+.crow .track i { position: absolute; inset: 0 auto 0 0; background: var(--c); border-radius: 4px; opacity: .85; }
+.crow .v { font-family: var(--mono); font-variant-numeric: tabular-nums; text-align: right; color: var(--muted); }
+.totals { display: flex; flex-wrap: wrap; gap: 10px 28px; margin-top: 20px; font-size: 14px; color: var(--muted); }
+.totals b { color: var(--text); font-variant-numeric: tabular-nums; }
+
+/* ---------- stav a události ---------- */
+.flow { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1.2fr); gap: 12px; align-items: center; }
+.box { border: 1px solid var(--line); background: var(--surface); border-radius: var(--r); padding: 14px 16px; display: grid; gap: 6px; }
+.box .t { font: 500 14px/1.3 var(--mono); color: var(--c, var(--text)); }
+.box p { font-size: 13px; color: var(--muted); }
+.arrow { color: var(--faint); font: 20px/1 var(--mono); text-align: center; }
+.fan { display: grid; gap: 6px; }
+.fan .box { padding: 10px 14px; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: 10px; }
+.fan .box .t { font-size: 13px; }
+
+.subgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-top: 20px; }
+
+/* ---------- datový model ---------- */
+.model { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.tl { border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); padding: 14px; overflow-x: auto; }
+.tl-inner { min-width: 460px; display: grid; gap: 6px; position: relative; }
+.ruler { display: grid; grid-template-columns: 74px minmax(0, 1fr); font: 500 11px/1 var(--mono); color: var(--faint); }
+.ticks { position: relative; height: 16px; }
+.ticks span { position: absolute; transform: translateX(-50%); }
+.ticks span:first-child { transform: none; }
+.ticks span:last-child { transform: translateX(-100%); }
+.lane { display: grid; grid-template-columns: 74px minmax(0, 1fr); align-items: center; gap: 0; border-radius: 6px; transition: background .15s; }
+.lane.on { background: rgba(255, 255, 255, .04); }
+.lane-name { font: 600 11px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--c); padding-left: 4px; }
+.lane-body { position: relative; height: 34px; background: repeating-linear-gradient(90deg, transparent 0 calc(100% / 9 - 1px), var(--line) calc(100% / 9 - 1px) calc(100% / 9)); border-radius: 4px; }
+.clip {
+  position: absolute; top: 3px; bottom: 3px; border-radius: 5px; padding: 0 8px;
+  background: color-mix(in srgb, var(--c) 30%, var(--surface-2)); border: 1px solid var(--c);
+  font: 500 11px/26px var(--mono); color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.junction {
+  position: absolute; top: 50%; width: 12px; height: 12px; transform: translate(-50%, -50%) rotate(45deg);
+  background: var(--text); border-radius: 2px; box-shadow: 0 0 0 3px var(--surface);
+}
+.playhead {
+  position: absolute; top: 0; bottom: 0; left: 74px; width: 2px; background: var(--pink); pointer-events: none;
+  animation: play 9s linear infinite;
+}
+.playhead::before { content: ""; position: absolute; top: -2px; left: -5px; border: 6px solid transparent; border-top-color: var(--pink); }
+@keyframes play { from { left: 74px; } to { left: 100%; } }
+@media (prefers-reduced-motion: reduce) { .playhead { animation: none; left: calc(74px + (100% - 74px) * .33); } }
+.json {
+  margin: 0; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface);
+  padding: 14px 16px; font: 12.5px/1.65 var(--mono); color: var(--muted); overflow-x: auto; white-space: pre;
+}
+.json .k { color: var(--text); }
+.json .s { color: #C9B8FF; }
+.json .c { color: var(--faint); font-style: italic; }
+.json .g { display: block; border-radius: 4px; transition: background .15s; }
+.json .g.on { background: rgba(255, 255, 255, .06); }
+.terms { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 20px; }
+.term { display: grid; gap: 4px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--r); }
+.term b { font: 500 14px/1.3 var(--mono); }
+.term p { font-size: 14px; color: var(--muted); }
+
+/* ---------- toky dat ---------- */
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 18px; }
+.tab {
+  font: 600 14px/1 var(--body); padding: 10px 16px; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--line); background: transparent; color: var(--muted);
+}
+.tab[aria-selected="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
+.swim { border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); overflow: hidden; }
+.swim-head, .step { display: grid; grid-template-columns: 40px repeat(4, minmax(0, 1fr)); }
+.swim-head div { padding: 10px 12px; font: 600 11px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--c); border-bottom: 1px solid var(--line); }
+.step { position: relative; }
+.step > .num { font: 500 12px/1 var(--mono); color: var(--faint); padding: 18px 0 0 14px; font-variant-numeric: tabular-nums; }
+.step .cell { padding: 8px 10px; border-left: 1px dashed var(--line); }
+.step .card {
+  border: 1px solid var(--c); background: color-mix(in srgb, var(--c) 12%, var(--surface));
+  border-radius: 9px; padding: 9px 12px; font-size: 13.5px; line-height: 1.45;
+}
+.step .card code { font-size: 11.5px; background: rgba(0, 0, 0, .25); }
+.step .card .who { display: none; }
+.flow-note { margin-top: 14px; font-size: 14px; color: var(--muted); }
+
+/* ---------- export ---------- */
+.pipe { display: grid; gap: 0; max-width: 820px; }
+.stage { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 16px; }
+.stage .rail { display: grid; justify-items: center; grid-template-rows: auto 1fr; }
+.stage .dot {
+  width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center;
+  font: 700 15px/1 var(--display); color: var(--bg); background: var(--c);
+}
+.stage .line { width: 2px; background: linear-gradient(var(--c), var(--c2, var(--line-2))); min-height: 16px; }
+.stage:last-child .line { display: none; }
+.stage .body { padding-bottom: 22px; display: grid; gap: 6px; }
+.stage .body h3 { padding-top: 8px; }
+.stage .body p { color: var(--muted); font-size: 14.5px; }
+.filters { display: flex; flex-wrap: wrap; gap: 6px; }
+.filters span { font: 500 12px/1 var(--mono); padding: 5px 8px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--line); color: var(--c); }
+.ends { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-top: 8px; }
+
+/* ---------- náhled = export ---------- */
+.pairs { border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
+.pair { display: grid; grid-template-columns: 150px minmax(0, 1fr) 36px minmax(0, 1fr); align-items: stretch; }
+.pair + .pair { border-top: 1px solid var(--line); }
+.pair > div { padding: 12px 14px; font-size: 14px; }
+.pair .what { font-weight: 700; }
+.pair .eq { display: grid; place-items: center; color: var(--faint); font: 600 16px/1 var(--mono); padding: 0; }
+.pair .side { display: grid; gap: 3px; color: var(--muted); }
+.pair .side b { font: 500 12.5px/1.3 var(--mono); color: var(--c); }
+.pair.head-row > div { font: 600 11px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--faint); background: var(--surface); }
+.pair.same .eq { color: var(--pink); }
+
+/* ---------- životní cyklus média ---------- */
+.states { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.state { font: 500 14px/1 var(--mono); padding: 10px 14px; border-radius: 999px; border: 1px solid var(--c); color: var(--c); background: color-mix(in srgb, var(--c) 10%, transparent); }
+.states .arrow { font-size: 16px; }
+.outputs { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-top: 20px; }
+.out { border: 1px solid var(--line); border-radius: var(--r); padding: 14px; display: grid; gap: 4px; background: var(--surface); }
+.out b { font: 500 13.5px/1.3 var(--mono); color: var(--be); }
+.out p { font-size: 13.5px; color: var(--muted); }
+
+/* ---------- výkon, bezpečnost ---------- */
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 32px; }
+.list { display: grid; gap: 0; }
+.item { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.item:last-child { border-bottom: 0; }
+.item b { font-weight: 700; }
+.item p { font-size: 14px; color: var(--muted); }
+.item .where { font: 500 12px/1 var(--mono); color: var(--faint); }
+
+/* ---------- složky ---------- */
+.tree {
+  margin: 0; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface);
+  padding: 16px 18px; font: 13px/1.75 var(--mono); color: var(--muted); overflow-x: auto; white-space: pre;
+}
+.tree .d { color: var(--text); font-weight: 500; }
+.tree .ui { color: var(--ui); } .tree .be { color: var(--be); } .tree .tool { color: var(--tool); } .tree .ws { color: var(--pink); }
+.tree .c { color: var(--faint); }
+
+footer { padding-block: 40px 56px; border-top: 1px solid var(--line); color: var(--faint); font-size: 13px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
+
+/* ---------- mind mapa ---------- */
+.mm { border: 1px solid var(--line); border-radius: var(--r); background:
+  radial-gradient(ellipse at 50% 50%, rgba(139, 108, 255, .10), transparent 60%), var(--surface);
+  overflow-x: auto; }
+.mm svg { display: block; width: 100%; min-width: 900px; height: auto; }
+.mm text { font-family: var(--body); }
+.mm .edge { fill: none; stroke-width: 2; stroke-linecap: round; opacity: .55; transition: opacity .2s; }
+.mm .edge.trunk { stroke-width: 4; opacity: .8; }
+.mm .node { cursor: pointer; transition: opacity .2s; outline: none; }
+.mm .node rect { transition: fill .2s, stroke .2s; }
+.mm .leaf rect { fill: var(--surface-2); stroke: var(--line-2); }
+.mm .leaf text { fill: var(--text); font-size: 14px; font-weight: 500; }
+.mm .leaf:hover rect, .mm .leaf:focus-visible rect, .mm .leaf.on rect { stroke: var(--c); fill: color-mix(in srgb, var(--c) 18%, var(--surface-2)); }
+.mm .branch text { fill: var(--bg); font: 800 17px var(--display); }
+.mm .branch:focus-visible rect { stroke: var(--text); stroke-width: 2; }
+.mm .root text { font: 800 34px var(--display); }
+.mm .root .sub { font: 500 12px var(--mono); fill: var(--muted); letter-spacing: .12em; }
+.mm.focus .node:not(.hl), .mm.focus .edge:not(.hl) { opacity: .16; }
+.mm-cap {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 14px; align-items: baseline;
+  margin-top: 14px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--r); min-height: 74px;
+}
+.mm-cap b { font: 700 15px/1.3 var(--display); color: var(--c, var(--text)); }
+.mm-cap span { font: 500 12px/1.3 var(--mono); color: var(--faint); }
+.mm-cap p { grid-column: 1 / -1; color: var(--muted); font-size: 14.5px; }
+
+/* ---------- úzké obrazovky ---------- */
+@media (max-width: 860px) {
+  .explorer, .model { grid-template-columns: minmax(0, 1fr); }
+  .detail { position: static; }
+  .flow { grid-template-columns: minmax(0, 1fr); }
+  .flow .arrow { transform: rotate(90deg); }
+}
+@media (max-width: 680px) {
+  .swim-head { display: none; }
+  .step { grid-template-columns: 32px minmax(0, 1fr); }
+  .step .cell { border-left: 0; padding: 6px 10px 6px 0; }
+  .step .cell:empty { display: none; }
+  .step .card .who { display: block; font: 600 10.5px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--c); margin-bottom: 5px; }
+  .pair { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .pair .what { grid-column: 1 / -1; padding-bottom: 0; }
+  .pair .eq { display: none; }
+  .pair.head-row .what { display: none; }
+  .crow { grid-template-columns: 104px minmax(0, 1fr) 40px; gap: 8px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <div class="eyebrow"><span class="rec"></span>Seminární práce · Klipko · jak je to postavené</div>
+    <h1>Architektura <span>Klipka</span></h1>
+    <p class="lead">Klipko je střihový program pro začátečníky, který musí běžet i na slabém školním počítači a bez internetu. Je to malý webový server v Pythonu, rozhraní v HTML a JavaScriptu a FFmpeg, který dělá veškerou práci s videem.</p>
+    <div class="facts">
+      <div class="fact"><b>3</b><span>vrstvy: rozhraní, backend, nástroje</span></div>
+      <div class="fact"><b>26</b><span>modulů kódu (18 JS, 8 Python)</span></div>
+      <div class="fact"><b>~7 000</b><span>řádků vlastního kódu</span></div>
+      <div class="fact"><b>0</b><span>frameworků, databází a build kroků</span></div>
+      <div class="fact"><b>1</b><span>příkaz FFmpeg na celý export</span></div>
+    </div>
+    <nav class="toc" aria-label="Obsah">
+      <a href="#mapa">Mind mapa</a>
+      <a href="#vrstvy">Tři vrstvy</a>
+      <a href="#technologie">Technologie</a>
+      <a href="#kod">Kolik kódu kde</a>
+      <a href="#stav">Stav a události</a>
+      <a href="#model">Projekt jako JSON</a>
+      <a href="#toky">Toky dat</a>
+      <a href="#export">Export</a>
+      <a href="#shoda">Náhled = export</a>
+      <a href="#media">Život média</a>
+      <a href="#vykon">Výkon a bezpečnost</a>
+      <a href="#slozky">Složky a data</a>
+    </nav>
+  </header>
+
+  <!-- ============ MIND MAPA ============ -->
+  <section id="mapa">
+    <div class="head">
+      <span class="tc">00:00 · celé na jednom obrázku</span>
+      <h2>Mind mapa</h2>
+      <p>Celý program na jednom obrázku: z čeho se skládá, co umí, kde má data a jakými zásadami se řídí. Najeď nebo klikni na větev či uzel a dole se objeví, co znamená.</p>
+    </div>
+    <div class="mm" id="mm">
+      <svg viewBox="0 0 1200 820" role="img" aria-labelledby="mm-title">
+        <title id="mm-title">Mind mapa architektury Klipka</title>
+        <defs>
+          <linearGradient id="mm-grad" x1="0" x2="1" y1="0" y2="0">
+            <stop offset="0" stop-color="#8B6CFF"/><stop offset=".55" stop-color="#FF4FA3"/><stop offset="1" stop-color="#FFB547"/>
+          </linearGradient>
+        </defs>
+        <g id="mm-edges"></g>
+        <g id="mm-nodes"></g>
+      </svg>
+    </div>
+    <div class="mm-cap" id="mm-cap" aria-live="polite"></div>
+  </section>
+
+  <!-- ============ TŘI VRSTVY ============ -->
+  <section id="vrstvy">
+    <div class="head">
+      <span class="tc">00:06 · celkový pohled</span>
+      <h2>Tři vrstvy</h2>
+      <p>Rozhraní řeší všechno, co uživatel vidí. Backend řeší disk a těžké výpočty. Nástroje jsou hotové programy, které backend jen spouští. Klikni na libovolný modul a uvidíš, co dělá a s kým spolupracuje.</p>
+    </div>
+    <div class="explorer">
+      <div class="stack" id="stack"></div>
+      <aside class="detail" id="detail" aria-live="polite"></aside>
+    </div>
+  </section>
+
+  <!-- ============ TECHNOLOGIE ============ -->
+  <section id="technologie">
+    <div class="head">
+      <span class="tc">00:12 · z čeho to je</span>
+      <h2>Použité technologie</h2>
+      <p>Každá volba odpovídá na stejnou otázku: poběží to na školním počítači bez instalování dalších věcí?</p>
+    </div>
+    <div class="tech">
+      <div class="tcard" style="--c: var(--be)"><span class="where">klipko/ · run.py</span><h3>Python 3.9+</h3><p>Jen standardní knihovna. Snadno se čte a dobře se z něj volají jiné programy.</p></div>
+      <div class="tcard" style="--c: var(--be)"><span class="where">server.py</span><h3>ThreadingHTTPServer</h3><p>Lokální HTTP server přímo z Pythonu. Nic se nemusí instalovat.</p></div>
+      <div class="tcard" style="--c: var(--ui)"><span class="where">run.py</span><h3>pywebview</h3><p>Okno programu přes prohlížeč, který už je v systému (WebView2). O stovky MB RAM úspornější než Electron.</p></div>
+      <div class="tcard" style="--c: var(--ui)"><span class="where">ui/index.html · style.css</span><h3>HTML + CSS</h3><p>Moderní vzhled a animace jdou udělat mnohem snáz než v Qt nebo Tkinteru.</p></div>
+      <div class="tcard" style="--c: var(--ui)"><span class="where">ui/js/</span><h3>JavaScript bez frameworku</h3><p>ES moduly, které prohlížeč načte sám. Žádné npm, žádný bundler, žádný build.</p></div>
+      <div class="tcard" style="--c: var(--ui)"><span class="where">player.js · ducking.js</span><h3>&lt;video&gt;, &lt;audio&gt;, Web Audio</h3><p>Náhled a ztišování hudby zvládne každý prohlížeč.</p></div>
+      <div class="tcard" style="--c: var(--ui)"><span class="where">textimg.js · stickers.js</span><h3>&lt;canvas&gt;</h3><p>Texty a emoji se kreslí do PNG. FFmpeg barevné emoji kreslit neumí.</p></div>
+      <div class="tcard" style="--c: var(--tool)"><span class="where">bin/ffmpeg, ffprobe</span><h3>FFmpeg</h3><p>Analýza, proxy kopie, náhledy, vlnky i export. Zdarma, extrémně rychlý, standard v oboru.</p></div>
+      <div class="tcard" style="--c: var(--tool)"><span class="where">bin/whisper-cli · models/</span><h3>whisper.cpp</h3><p>Přepis řeči na titulky offline, jen na procesoru, bez placeného API.</p></div>
+      <div class="tcard" style="--c: var(--disk)"><span class="where">workspace/*.json</span><h3>JSON soubory</h3><p>Projekt a knihovna médií. Čitelné a jednoduché, databáze by tu byla zbytečná.</p></div>
+    </div>
+    <p class="note">Jediná věc k doinstalování je <code>pywebview</code>. Bez ní se Klipko otevře v prohlížeči.</p>
+  </section>
+
+  <!-- ============ KÓD ============ -->
+  <section id="kod">
+    <div class="head">
+      <span class="tc">00:24 · velikost</span>
+      <h2>Kolik kódu je kde</h2>
+      <p>Počet řádků v každém souboru, na jednom měřítku. Nejvíc kódu má průvodce, časová osa a export, protože tam se toho děje nejvíc.</p>
+    </div>
+    <div class="legend" style="margin-bottom: 16px">
+      <span><i style="background: var(--ui)"></i>rozhraní (JavaScript)</span>
+      <span><i style="background: var(--be)"></i>backend (Python)</span>
+      <span><i style="background: var(--pink)"></i>vzhled (HTML, CSS)</span>
+    </div>
+    <div class="code-chart" id="chart"></div>
+    <div class="totals" id="totals"></div>
+  </section>
+
+  <!-- ============ STAV A UDÁLOSTI ============ -->
+  <section id="stav">
+    <div class="head">
+      <span class="tc">00:36 · srdce rozhraní</span>
+      <h2>Jeden stav, hodně posluchačů</h2>
+      <p>Celé rozhraní má jeden centrální stav v <code>store.js</code>. Moduly spolu nemluví napřímo. Každá změna projede přes <code>commit()</code> a ten rozešle událost <code>project</code>. Kdo se k ní přihlásí, překreslí se.</p>
+    </div>
+    <div class="flow">
+      <div class="box" style="--c: var(--ui)"><span class="t">uživatel něco udělá</span><p>přetáhne klip, ořízne ho, napíše titulek</p></div>
+      <div class="arrow" aria-hidden="true">→</div>
+      <div class="box" style="--c: var(--pink)"><span class="t">commit(fn)</span><p>uloží snímek pro Zpět, provede změnu a zavolá <code>normalize()</code>, který dopočítá pozice na magnetické stopě</p></div>
+      <div class="arrow" aria-hidden="true">→</div>
+      <div class="fan">
+        <div class="box" style="--c: var(--ui)"><span class="t">timeline.js</span><p>překreslí osu</p></div>
+        <div class="box" style="--c: var(--ui)"><span class="t">player.js</span><p>obnoví náhled</p></div>
+        <div class="box" style="--c: var(--ui)"><span class="t">inspector.js</span><p>obnoví vlastnosti</p></div>
+        <div class="box" style="--c: var(--ui)"><span class="t">guide.js</span><p>obnoví krok průvodce</p></div>
+        <div class="box" style="--c: var(--be)"><span class="t">save()</span><p>za 0,7 s uloží na disk</p></div>
+      </div>
+    </div>
+    <div class="subgrid">
+      <div class="term"><b>Zpět / Znovu</b><p>Před každou změnou se kopie projektu uloží do zásobníku. Rychlé změny za sebou (psaní, posuvník) se slijí do jednoho kroku.</p></div>
+      <div class="term"><b>beginBatch() / endBatch()</b><p>Složená akce, třeba celé „Udělej to za mě“, se vrátí jedním Ctrl+Z.</p></div>
+      <div class="term"><b>Automatické ukládání</b><p>0,7 s po poslední změně jde projekt na <code>PUT /api/project</code>. Při zavření okna se uloží hned.</p></div>
+      <div class="term"><b>Dva režimy, jeden stav</b><p>Průvodce i plný editor pracují se stejným projektem. Průvodce jen schová části rozhraní, takže se mezi nimi dá kdykoli přejít.</p></div>
+    </div>
+  </section>
+
+  <!-- ============ DATOVÝ MODEL ============ -->
+  <section id="model">
+    <div class="head">
+      <span class="tc">00:48 · datový model</span>
+      <h2>Projekt je jeden JSON</h2>
+      <p>Stejný objekt se ukládá na disk, drží v paměti, vrací přes Zpět a posílá na export. Vlevo je, jak ho vidí uživatel na časové ose, vpravo jak vypadá v souboru. Najeď na stopu a uvidíš její část v JSONu.</p>
+    </div>
+    <div class="model">
+      <div class="tl">
+        <div class="tl-inner" id="timeline">
+          <div class="ruler"><span></span><div class="ticks" id="ticks"></div></div>
+          <div class="lane" data-track="video" style="--c: var(--t-video)">
+            <span class="lane-name">video</span>
+            <div class="lane-body">
+              <div class="clip" style="left: 0; width: calc(5.5 / 9 * 100%)">a1 · záběr 1</div>
+              <div class="clip" style="left: calc(5 / 9 * 100%); width: calc(4 / 9 * 100%)">a2 · záběr 2</div>
+              <span class="junction" style="left: calc(5.25 / 9 * 100%)" title="přechod fade 0,5 s"></span>
+            </div>
+          </div>
+          <div class="lane" data-track="effect" style="--c: var(--t-effect)">
+            <span class="lane-name">efekty</span>
+            <div class="lane-body"><div class="clip" style="left: calc(1 / 9 * 100%); width: calc(2 / 9 * 100%)">⚡ push</div></div>
+          </div>
+          <div class="lane" data-track="text" style="--c: var(--t-text)">
+            <span class="lane-name">text</span>
+            <div class="lane-body"><div class="clip" style="left: calc(.4 / 9 * 100%); width: calc(2.1 / 9 * 100%)">Ahoj!</div></div>
+          </div>
+          <div class="lane" data-track="sticker" style="--c: var(--t-sticker)">
+            <span class="lane-name">nálepky</span>
+            <div class="lane-body"><div class="clip" style="left: calc(3 / 9 * 100%); width: calc(2 / 9 * 100%)">🔥</div></div>
+          </div>
+          <div class="lane" data-track="audio" style="--c: var(--t-audio)">
+            <span class="lane-name">zvuk</span>
+            <div class="lane-body"><div class="clip" style="left: 0; width: 100%">🎵 Pohoda</div></div>
+          </div>
+          <div class="playhead" aria-hidden="true"></div>
+        </div>
+      </div>
+<pre class="json" id="json"><span class="g" data-track="meta">{
+  <span class="k">"name"</span>: <span class="s">"Moje video"</span>,
+  <span class="k">"format"</span>: <span class="s">"portrait"</span>,   <span class="c">// 16:9 · 9:16 · 1:1</span>
+  <span class="k">"textStyle"</span>: <span class="s">"tiktok"</span>,
+  <span class="k">"tracks"</span>: {</span><span class="g" data-track="video">    <span class="k">"video"</span>: [            <span class="c">// magnetická</span>
+      { <span class="k">"id"</span>: <span class="s">"a1"</span>, <span class="k">"mediaId"</span>: <span class="s">"3f9c…"</span>,
+        <span class="k">"start"</span>: 0, <span class="k">"in"</span>: 2.0, <span class="k">"out"</span>: 7.5 },
+      { <span class="k">"id"</span>: <span class="s">"a2"</span>, <span class="k">"mediaId"</span>: <span class="s">"81b2…"</span>,
+        <span class="k">"start"</span>: 5.0, <span class="k">"in"</span>: 0, <span class="k">"out"</span>: 4,
+        <span class="k">"transition"</span>: { <span class="k">"type"</span>: <span class="s">"fade"</span>, <span class="k">"duration"</span>: 0.5 } }
+    ],</span><span class="g" data-track="effect">    <span class="k">"effect"</span>: [{ <span class="k">"start"</span>: 1, <span class="k">"out"</span>: 2,
+      <span class="k">"effect"</span>: <span class="s">"push"</span>, <span class="k">"amount"</span>: 0.25 }],</span><span class="g" data-track="text">    <span class="k">"text"</span>: [{ <span class="k">"start"</span>: 0.4, <span class="k">"out"</span>: 2.1,
+      <span class="k">"text"</span>: <span class="s">"Ahoj!"</span>, <span class="k">"anim"</span>: <span class="s">"pop"</span> }],</span><span class="g" data-track="sticker">    <span class="k">"sticker"</span>: [{ <span class="k">"start"</span>: 3, <span class="k">"out"</span>: 2,
+      <span class="k">"sticker"</span>: <span class="s">"🔥"</span>, <span class="k">"x"</span>: 0.8, <span class="k">"y"</span>: 0.2 }],</span><span class="g" data-track="audio">    <span class="k">"audio"</span>: [{ <span class="k">"mediaId"</span>: <span class="s">"c0de…"</span>,
+      <span class="k">"start"</span>: 0, <span class="k">"in"</span>: 0, <span class="k">"out"</span>: 9 }]</span><span class="g" data-track="meta">  }
+}</span></pre>
+    </div>
+    <div class="terms">
+      <div class="term"><b>start</b><p>Kde klip začíná na časové ose, v sekundách.</p></div>
+      <div class="term"><b>in, out</b><p>Jaký kus zdrojového souboru se použije. Ořez mění jen tato čísla, soubor zůstává celý.</p></div>
+      <div class="term"><b>magnetická stopa</b><p>U videa se <code>start</code> nezadává, dopočítá ho <code>normalize()</code>. Záběry na sebe navazují jako v iMovie.</p></div>
+      <div class="term"><b>transition</b><p>Přechod z předchozího záběru do tohoto. Záběry se o jeho délku překrývají (kosočtverec na ose).</p></div>
+      <div class="term"><b>mediaId</b><p>Odkaz do knihovny médií. Projekt neobsahuje cesty k souborům, jen tyto odkazy.</p></div>
+      <div class="term"><b>speed</b><p>Rychlost klipu. Na ose zabere <code>(out − in) / speed</code> sekund.</p></div>
+    </div>
+  </section>
+
+  <!-- ============ TOKY DAT ============ -->
+  <section id="toky">
+    <div class="head">
+      <span class="tc">01:00 · kdo s kým mluví</span>
+      <h2>Toky dat</h2>
+      <p>Čtyři nejdůležitější cesty, kterými data v programu putují. Sloupce ukazují, kde se který krok odehrává.</p>
+    </div>
+    <div class="tabs" role="tablist" id="tabs"></div>
+    <div class="swim" id="swim" role="tabpanel"></div>
+    <p class="flow-note" id="flow-note"></p>
+  </section>
+
+  <!-- ============ EXPORT ============ -->
+  <section id="export">
+    <div class="head">
+      <span class="tc">01:12 · výsledné video</span>
+      <h2>Jak vzniká výsledné video</h2>
+      <p><code>export.py</code> převede celý projekt na jeden příkaz FFmpeg s takzvaným filtergraphem. Je to síť filtrů, kterou obraz a zvuk protékají shora dolů. Vstupem jsou originály v plné kvalitě, ne zmenšené kopie.</p>
+    </div>
+    <div class="pipe">
+      <div class="stage" style="--c: var(--t-video); --c2: var(--t-effect)">
+        <div class="rail"><span class="dot">1</span><span class="line"></span></div>
+        <div class="body"><h3>Videa a fotky</h3><p>Každý záběr se ořízne, zmenší do formátu, dostane filtr obrazu a černé okraje, změní rychlost a srovná se na 30 snímků za sekundu. Pak se záběry spojí za sebe, s přechodem tam, kde je.</p>
+          <div class="filters"><span>trim</span><span>scale</span><span>colorchannelmixer</span><span>pad</span><span>setpts</span><span>fps</span><span>concat</span><span>xfade</span></div></div>
+      </div>
+      <div class="stage" style="--c: var(--t-effect); --c2: var(--t-audio)">
+        <div class="rail"><span class="dot">2</span><span class="line"></span></div>
+        <div class="body"><h3>Efekty kamery</h3><p>Zoom, rychlý zoom, posun a otřes. Obraz se zvětší a ořízne podle výrazu, který se počítá pro každý snímek.</p>
+          <div class="filters"><span>scale eval=frame</span><span>crop</span></div></div>
+      </div>
+      <div class="stage" style="--c: var(--t-audio); --c2: var(--t-sticker)">
+        <div class="rail"><span class="dot">3</span><span class="line"></span></div>
+        <div class="body"><h3>Zvuk</h3><p>Zvuk záběrů, hudba a zvukové efekty se posunou na své místo a smíchají. Hudba se pod řečí sama ztiší.</p>
+          <div class="filters"><span>adelay</span><span>volume</span><span>atempo</span><span>amix</span></div></div>
+      </div>
+      <div class="stage" style="--c: var(--t-sticker); --c2: var(--t-text)">
+        <div class="rail"><span class="dot">4</span><span class="line"></span></div>
+        <div class="body"><h3>Nálepky</h3><p>PNG emoji z rozhraní se otočí, zvětší, posune v čase a přeloží přes video.</p>
+          <div class="filters"><span>rotate</span><span>scale</span><span>overlay</span></div></div>
+      </div>
+      <div class="stage" style="--c: var(--t-text); --c2: var(--tool)">
+        <div class="rail"><span class="dot">5</span><span class="line"></span></div>
+        <div class="body"><h3>Texty a titulky</h3><p>PNG z <code>textimg.js</code> dostane animaci nástupu (prolnutí, vyskočení, vyjetí, psaní) a přeloží se přes video.</p>
+          <div class="filters"><span>fade</span><span>scale</span><span>crop</span><span>overlay enable=between(t…)</span></div></div>
+      </div>
+      <div class="stage" style="--c: var(--tool)">
+        <div class="rail"><span class="dot">6</span><span class="line"></span></div>
+        <div class="body"><h3>Kódování do MP4</h3><p>Hardwarový kodér (Intel Quick Sync, AMD, NVIDIA, Apple VideoToolbox), pokud funguje. Jinak procesor.</p>
+          <div class="filters"><span>h264_qsv</span><span>h264_videotoolbox</span><span>libx264</span></div></div>
+      </div>
+    </div>
+    <div class="ends">
+      <div class="term"><b>Chybějící soubor</b><p>Export se zastaví s jasnou hláškou. Kdyby se záběr jen přeskočil, všechno za ním by se posunulo a titulky by neseděly.</p></div>
+      <div class="term"><b>Limit Windows</b><p>Dlouhý filtergraph se zapíše do souboru, protože příkaz na Windows smí mít asi 32 000 znaků.</p></div>
+      <div class="term"><b>Záložní plán</b><p>Když hardwarový kodér selže, export se sám zopakuje na procesoru.</p></div>
+    </div>
+  </section>
+
+  <!-- ============ NÁHLED = EXPORT ============ -->
+  <section id="shoda">
+    <div class="head">
+      <span class="tc">01:24 · stejný výsledek</span>
+      <h2>Náhled = export</h2>
+      <p>Náhled běží v prohlížeči, export ve FFmpegu. Jsou to dva úplně jiné světy, a výsledek přesto musí vypadat stejně. Proto jsou důležité vzorce napsané dvakrát a stejně. U textů a nálepek se nic nepřepočítává: obě strany použijí tentýž obrázek.</p>
+    </div>
+    <div class="pairs">
+      <div class="pair head-row"><div class="what"></div><div style="--c: var(--ui)">Náhled · JavaScript</div><div class="eq"></div><div>Export · FFmpeg</div></div>
+      <div class="pair"><div class="what">Efekty kamery</div><div class="side" style="--c: var(--ui)"><b>effects.js · effectState()</b>CSS scale + transform-origin</div><div class="eq">=</div><div class="side" style="--c: var(--be)"><b>export.py · effect_expr()</b>scale + crop s výrazem v čase</div></div>
+      <div class="pair"><div class="what">Přechody</div><div class="side" style="--c: var(--ui)"><b>player.js</b>dvě vrstvy videa přes sebe</div><div class="eq">=</div><div class="side" style="--c: var(--be)"><b>export.py</b>filtr xfade</div></div>
+      <div class="pair"><div class="what">Filtry obrazu</div><div class="side" style="--c: var(--ui)"><b>looks.js</b>SVG feColorMatrix</div><div class="eq">=</div><div class="side" style="--c: var(--be)"><b>export.py · look_filter()</b>colorchannelmixer, stejná matice</div></div>
+      <div class="pair"><div class="what">Ztišení hudby</div><div class="side" style="--c: var(--ui)"><b>ducking.js</b>hlasitost &lt;audio&gt;</div><div class="eq">=</div><div class="side" style="--c: var(--be)"><b>export.py · duck_filters()</b>volume s výrazem v čase</div></div>
+      <div class="pair same"><div class="what">Texty a titulky</div><div class="side" style="--c: var(--ui)"><b>textimg.js</b>PNG z canvasu</div><div class="eq">≡</div><div class="side" style="--c: var(--be)"><b>overlay</b>tentýž PNG</div></div>
+      <div class="pair same"><div class="what">Nálepky</div><div class="side" style="--c: var(--ui)"><b>stickers.js</b>PNG emoji</div><div class="eq">≡</div><div class="side" style="--c: var(--be)"><b>overlay</b>tentýž PNG</div></div>
+      <div class="pair"><div class="what">Velikost výstupu</div><div class="side" style="--c: var(--ui)"><b>textimg.js · exportSize()</b></div><div class="eq">=</div><div class="side" style="--c: var(--be)"><b>export.py · resolution()</b></div></div>
+    </div>
+  </section>
+
+  <!-- ============ ŽIVOT MÉDIA ============ -->
+  <section id="media">
+    <div class="head">
+      <span class="tc">01:36 · knihovna médií</span>
+      <h2>Co se stane s nahraným videem</h2>
+      <p>Každý soubor projde v <code>media.py</code> několika stavy. Příprava běží na pozadí ve frontě úloh, takže se mezitím dá normálně pracovat.</p>
+    </div>
+    <div class="states">
+      <span class="state" style="--c: var(--muted)">import</span><span class="arrow">→</span>
+      <span class="state" style="--c: var(--tool)">queued</span><span class="arrow">→</span>
+      <span class="state" style="--c: var(--ui)">processing</span><span class="arrow">→</span>
+      <span class="state" style="--c: var(--green, #4ADE80)">ready</span>
+      <span class="arrow" style="margin-left: 12px">·</span>
+      <span class="state" style="--c: #FF5C6C">error</span>
+      <span class="state" style="--c: var(--disk)">missing</span>
+    </div>
+    <div class="outputs">
+      <div class="out"><b>probe()</b><p>Typ, délka, rozměry, zvuk. Počítá s otočením videa z mobilu.</p></div>
+      <div class="out"><b>thumb.jpg</b><p>Náhledový obrázek do knihovny.</p></div>
+      <div class="out"><b>wave.png</b><p>Vlnka zvuku pro časovou osu.</p></div>
+      <div class="out"><b>voice</b><p>Kde se mluví: pásmo hlasu 150–3800 Hz a hledání ticha. Na tom stojí ztišení hudby, odstranění ticha i titulky.</p></div>
+      <div class="out"><b>proxy.mp4</b><p>Kopie 480p, 30 fps, klíčový snímek každých 15 snímků. S ní se plynule pracuje.</p></div>
+    </div>
+    <p class="note"><b>missing</b> znamená, že soubor zmizel z disku, třeba po odpojení flashky. Když se vrátí, příprava se spustí znovu pod stejným id a záběry v projektu zase ožijí.</p>
+  </section>
+
+  <!-- ============ VÝKON A BEZPEČNOST ============ -->
+  <section id="vykon">
+    <div class="two">
+      <div>
+        <div class="head"><span class="tc">01:48 · slabé PC</span><h2>Výkon</h2></div>
+        <div class="list">
+          <div class="item"><b>Proxy 480p</b><p>Náhled přehrává malou kopii, export bere originál.</p><span class="where">media.py</span></div>
+          <div class="item"><b>Jedna těžká úloha naráz</b><p>Fronta s jedním vláknem, počítač se nezahltí.</p><span class="where">jobs.py</span></div>
+          <div class="item"><b>Hardwarové kódování</b><p>Na Intel grafice je export několikrát rychlejší.</p><span class="where">ffmpeg_tools.pick_encoder()</span></div>
+          <div class="item"><b>Náhled řízený hodinami</b><p>Když video zaškobrtne, náhled jede dál a video se jen dorovná.</p><span class="where">player.js</span></div>
+          <div class="item"><b>Animace jen transform a opacity</b><p>Zvládne je i integrovaná grafika. Úsporný režim vypne i pozadí.</p><span class="where">style.css</span></div>
+        </div>
+      </div>
+      <div>
+        <div class="head"><span class="tc">01:48 · lokální server</span><h2>Bezpečnost</h2></div>
+        <div class="list">
+          <div class="item"><b>Jen 127.0.0.1</b><p>Z jiného počítače se na server nikdo nedostane.</p><span class="where">server.start()</span></div>
+          <div class="item"><b>Kontrola hlavičky Host</b><p>Chrání proti podvrženému DNS jménu (DNS rebinding).</p><span class="where">Handler.foreign()</span></div>
+          <div class="item"><b>Kontrola hlavičky Origin</b><p>Cizí webová stránka ve stejném prohlížeči nemůže nic importovat ani přečíst. Dostane chybu 403.</p><span class="where">Handler.foreign()</span></div>
+          <div class="item"><b>Jen složka ui/</b><p>Cesta typu <code>../../</code> neprojde.</p><span class="where">do_GET</span></div>
+          <div class="item"><b>Očištěná jména souborů</b><p>Nahrané soubory bez nebezpečných znaků, nálepky max 2 MB.</p><span class="where">_upload, _sticker_image</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SLOŽKY ============ -->
+  <section id="slozky">
+    <div class="head">
+      <span class="tc">02:00 · na disku</span>
+      <h2>Složky a data</h2>
+      <p>Všechno, co program vytvoří, je ve složce <code>workspace/</code> vedle programu. Jde ji kdykoli smazat a originální videa uživatele se nikdy nemění. Proto jde Klipko spustit i z flashky.</p>
+    </div>
+<pre class="tree"><span class="d">seminarka/</span>
+├── run.py                 <span class="c">spuštění: server + okno</span>
+├── <span class="be">klipko/</span>                <span class="c">backend · Python</span>
+│   ├── server.py          <span class="c">HTTP server a API</span>
+│   ├── media.py           <span class="c">knihovna médií</span>
+│   ├── ffmpeg_tools.py    <span class="c">obal nad FFmpeg</span>
+│   ├── export.py          <span class="c">časová osa → příkaz FFmpeg</span>
+│   ├── transcribe.py      <span class="c">přepis řeči</span>
+│   ├── jobs.py            <span class="c">fronta úloh</span>
+│   └── paths.py           <span class="c">cesty ke složkám</span>
+├── <span class="ui">ui/</span>                    <span class="c">rozhraní</span>
+│   ├── index.html
+│   ├── css/style.css
+│   └── js/                <span class="c">18 modulů</span>
+├── <span class="tool">bin/</span>                   <span class="c">ffmpeg, ffprobe, whisper-cli</span>
+├── <span class="tool">models/</span>                <span class="c">model pro přepis řeči</span>
+├── assets/                <span class="c">vestavěné zvuky a hudba</span>
+└── <span class="ws">workspace/</span>             <span class="c">data uživatele, vytvoří se samo</span>
+    ├── project.json       <span class="c">aktuální projekt</span>
+    ├── library.json       <span class="c">importovaná média</span>
+    ├── media/&lt;id&gt;/        <span class="c">proxy.mp4 · thumb.jpg · wave.png</span>
+    ├── uploads/           <span class="c">soubory přetažené do okna</span>
+    ├── stickers/          <span class="c">PNG nálepek</span>
+    ├── exports/           <span class="c">hotová videa</span>
+    └── tmp/               <span class="c">pracovní soubory exportu</span></pre>
+  </section>
+
+  <footer>
+    <span>Klipko · architektura programu</span>
+    <span>Seminární práce · interaktivní přehled</span>
+  </footer>
+</div>
+
+<script>
+// ---------- moduly: popis, vrstva, řádky, závislosti (podle importů v kódu) ----------
+const M = {
+  // backend
+  'run.py':          { L: 'be', g: 'spuštění', n: 67,  d: 'Spustí server a otevře okno programu (pywebview). V okně nabídne nativní výběr souborů.', u: ['server.py'] },
+  'server.py':       { L: 'be', g: 'server', n: 292, d: 'HTTP server jen na 127.0.0.1. Přijímá požadavky z rozhraní, posílá soubory s podporou Range a odmítne požadavky odjinud.', u: ['media.py', 'export.py', 'transcribe.py', 'jobs.py', 'ffmpeg_tools.py', 'paths.py'] },
+  'media.py':        { L: 'be', g: 'práce', n: 226, d: 'Knihovna médií. Ke každému souboru připraví náhled, vlnku, úseky řeči a 480p proxy kopii.', u: ['jobs.py', 'ffmpeg_tools.py', 'paths.py'] },
+  'export.py':       { L: 'be', g: 'práce', n: 489, d: 'Z projektu poskládá jeden příkaz FFmpeg: záběry, přechody, efekty, zvuk, nálepky a texty. Pak ho spustí jako úlohu.', u: ['jobs.py', 'ffmpeg_tools.py', 'media.py', 'paths.py'] },
+  'transcribe.py':   { L: 'be', g: 'práce', n: 293, d: 'Přepis řeči přes whisper.cpp s časem každého slova. Vyhodí halucinace a poskládá krátké titulky.', u: ['jobs.py', 'ffmpeg_tools.py', 'paths.py'] },
+  'jobs.py':         { L: 'be', g: 'základ', n: 75,  d: 'Fronta úloh na pozadí s jedním vláknem. Drží stav (queued, running, done, error) a průběh v procentech.', u: ['ffmpeg_tools.py'] },
+  'ffmpeg_tools.py': { L: 'be', g: 'základ', n: 235, d: 'Jediné místo, které spouští FFmpeg: zjistí typ a rozměry souboru, vybere nejrychlejší kodér, najde řeč a hlásí průběh.', u: ['paths.py'] },
+  'paths.py':        { L: 'be', g: 'základ', n: 30,  d: 'Všechny složky na jednom místě: workspace, bin, models, assets.', u: [] },
+  // rozhraní
+  'app.js':       { L: 'ui', g: 'vstup', n: 230, d: 'Start aplikace: načte stav, ukáže úvodní volbu režimu, hlavičku a klávesové zkratky.', u: ['api.js', 'actions.js', 'guide.js', 'inspector.js', 'panels.js', 'player.js', 'timeline.js', 'exporter.js', 'magic.js', 'silence.js', 'util.js'] },
+  'guide.js':     { L: 'ui', g: 'obrazovky', n: 614, d: 'Průvodce „Krok za krokem“: 8 kroků od nahrání po export. Zjednodušenou časovou osu ukáže jen tam, kde je potřeba.', u: ['store.js', 'effects.js', 'timeline.js', 'panels.js', 'magic.js', 'silence.js', 'ducking.js', 'exporter.js', 'player.js', 'util.js'] },
+  'timeline.js':  { L: 'ui', g: 'obrazovky', n: 484, d: 'Časová osa: kreslení klipů, přesouvání, ořezávání a přetahování z levého panelu.', u: ['actions.js', 'effects.js', 'stickers.js', 'ducking.js', 'looks.js', 'player.js', 'util.js'] },
+  'player.js':    { L: 'ui', g: 'obrazovky', n: 350, d: 'Náhled skládaný za běhu ze dvou vrstev videa, s hudbou, efekty kamery, nálepkami a texty.', u: ['effects.js', 'looks.js', 'stickers.js', 'ducking.js', 'util.js'] },
+  'panels.js':    { L: 'ui', g: 'obrazovky', n: 307, d: 'Levý panel: Média, Text, Zvuky, Přechody, Efekty a Nálepky.', u: ['store.js', 'timeline.js', 'effects.js', 'stickers.js', 'ducking.js', 'util.js'] },
+  'inspector.js': { L: 'ui', g: 'obrazovky', n: 389, d: 'Pravý panel s vlastnostmi vybraného klipu: síla efektu, filtr, rychlost, animace.', u: ['store.js', 'effects.js', 'looks.js', 'stickers.js', 'panels.js', 'ducking.js', 'util.js'] },
+  'exporter.js':  { L: 'ui', g: 'obrazovky', n: 106, d: 'Okno „Uložit video“: připraví PNG textů a nálepek, pošle export a ukazuje průběh.', u: ['store.js', 'api.js', 'textimg.js', 'stickers.js', 'ducking.js', 'looks.js', 'player.js', 'util.js'] },
+  'magic.js':     { L: 'ui', g: 'chytré funkce', n: 312, d: '„Udělej to za mě“: ticho, přechody, titulky, efekty a hudba jedním kliknutím a vrátí se jedním Ctrl+Z.', u: ['store.js', 'api.js', 'silence.js', 'ducking.js', 'actions.js', 'player.js', 'util.js'] },
+  'silence.js':   { L: 'ui', g: 'chytré funkce', n: 116, d: 'Vystřihne pauzy bez řeči a posune texty, nálepky a zvuky, aby seděly na stejné místo.', u: ['store.js', 'ducking.js', 'util.js'] },
+  'actions.js':   { L: 'ui', g: 'chytré funkce', n: 370, d: 'Akce uživatele: přidat, rozdělit, smazat, importovat, vygenerovat titulky. Nastaví formát podle prvního videa.', u: ['api.js', 'effects.js', 'stickers.js', 'ducking.js', 'util.js'] },
+  'effects.js':   { L: 'ui', g: 'obsah', n: 62,  d: 'Vzorce efektů kamery: přiblížení, oddálení, rychlý zoom, posun a otřes. Stejné vzorce má export.py.', u: ['store.js', 'util.js'] },
+  'looks.js':     { L: 'ui', g: 'obsah', n: 119, d: 'Filtry obrazu složené do jedné barevné matice 3×4.', u: ['util.js'] },
+  'ducking.js':   { L: 'ui', g: 'obsah', n: 106, d: 'Z úseků řeči spočítá, kdy a jak moc ztišit hudbu.', u: ['store.js', 'util.js'] },
+  'stickers.js':  { L: 'ui', g: 'obsah', n: 79,  d: 'Emoji vykreslené do PNG přes canvas a jejich animace.', u: ['store.js', 'util.js'] },
+  'textimg.js':   { L: 'ui', g: 'obsah', n: 98,  d: 'Texty a titulky vykreslené do PNG pro export, stejným písmem a obrysem jako v náhledu.', u: [] },
+  'store.js':     { L: 'ui', g: 'základ', n: 240, d: 'Centrální stav projektu, události, Zpět/Znovu a automatické ukládání.', u: ['api.js', 'util.js'] },
+  'api.js':       { L: 'ui', g: 'základ', n: 60,  d: 'Volání backendu přes HTTP a čekání na dokončení úloh.', u: [] },
+  'util.js':      { L: 'ui', g: 'základ', n: 176, d: 'Drobnosti: formát času, české tvary slov, toasty, modální okna, konfety.', u: [] },
+};
+// rozhraní volá backend přes HTTP, ne importem – ukážeme to jako vazbu api.js → server.py
+const HTTP = { 'api.js': ['server.py'] };
+const TOOLS = [
+  { name: 'ffmpeg', d: 'Proxy kopie, náhledy, vlnky, hledání řeči a export.', by: ['ffmpeg_tools.py'] },
+  { name: 'ffprobe', d: 'Zjistí typ, délku, rozměry a otočení souboru.', by: ['ffmpeg_tools.py'] },
+  { name: 'whisper-cli', d: 'Přepis řeči na text s časem každého slova (whisper.cpp).', by: ['transcribe.py'] },
+];
+const LAYERS = {
+  ui: { name: 'Rozhraní', where: 'ui/ · HTML, CSS, JavaScript', c: 'var(--ui)', groups: ['vstup', 'obrazovky', 'chytré funkce', 'obsah', 'základ'] },
+  be: { name: 'Backend', where: 'klipko/ · Python, jen 127.0.0.1', c: 'var(--be)', groups: ['spuštění', 'server', 'práce', 'základ'] },
+};
+const MAX = Math.max(...Object.values(M).map((m) => m.n));
+const esc = (s) => s.replace(/[&<>]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[ch]));
+
+const uses = (id) => [...(M[id]?.u || []), ...(HTTP[id] || []), ...TOOLS.filter((t) => t.by.includes(id)).map((t) => t.name)];
+const usedBy = (id) => {
+  const t = TOOLS.find((x) => x.name === id);
+  if (t) return t.by;
+  return Object.keys(M).filter((k) => uses(k).includes(id));
+};
+
+// ---------- tři vrstvy ----------
+const stack = document.getElementById('stack');
+function chip(id, color) {
+  return `<button type="button" class="chip" data-id="${id}" style="--c:${color}" aria-pressed="false">${esc(id)}</button>`;
+}
+function layerHTML(key) {
+  const L = LAYERS[key];
+  const groups = L.groups.map((g) => {
+    const ids = Object.keys(M).filter((k) => M[k].L === key && M[k].g === g);
+    return `<div class="group"><span class="group-name">${g}</span><div class="chips">${ids.map((i) => chip(i, L.c)).join('')}</div></div>`;
+  }).join('');
+  return `<div class="layer" style="--c:${L.c}"><div class="layer-top"><h3>${L.name}</h3><span>${L.where}</span></div>${groups}</div>`;
+}
+stack.innerHTML =
+  layerHTML('ui') +
+  `<div class="link"><span><b>HTTP</b> JSON API /api/… ↓ &nbsp; ↑ soubory /files/… s podporou Range</span></div>` +
+  layerHTML('be') +
+  `<div class="link"><span><b>spouští</b> jako samostatné procesy</span></div>` +
+  `<div class="layer" style="--c:var(--tool)"><div class="layer-top"><h3>Nástroje</h3><span>bin/ · models/</span></div>
+     <div class="chips">${TOOLS.map((t) => chip(t.name, 'var(--tool)')).join('')}</div></div>`;
+
+const detail = document.getElementById('detail');
+function colorOf(id) {
+  if (TOOLS.some((t) => t.name === id)) return 'var(--tool)';
+  return LAYERS[M[id].L].c;
+}
+function relChips(list) {
+  return list.length ? `<div class="chips">${list.map((i) => chip(i, colorOf(i))).join('')}</div>` : '<span class="none">nikdo</span>';
+}
+function show(id) {
+  const tool = TOOLS.find((t) => t.name === id);
+  const m = M[id];
+  const c = colorOf(id);
+  const kind = tool ? 'Nástroj' : `${LAYERS[m.L].name} · ${m.g}`;
+  const lines = tool ? '' :
+    `<div class="loc"><span class="mono">${m.n} řádků</span><span class="bar"><i style="width:${(m.n / MAX * 100).toFixed(1)}%"></i></span></div>`;
+  detail.style.setProperty('--c', c);
+  detail.innerHTML = `
+    <span class="kind">${kind}</span>
+    <h3>${esc(id)}</h3>
+    ${lines}
+    <p>${esc(tool ? tool.d : m.d)}</p>
+    <span class="sub">Používá</span>${relChips(uses(id))}
+    <span class="sub">Používají ho</span>${relChips(usedBy(id))}`;
+  const related = new Set([id, ...uses(id), ...usedBy(id)]);
+  stack.querySelectorAll('.chip').forEach((b) => {
+    b.setAttribute('aria-pressed', b.dataset.id === id ? 'true' : 'false');
+    b.classList.toggle('dim', !related.has(b.dataset.id));
+    b.classList.toggle('rel', related.has(b.dataset.id) && b.dataset.id !== id);
+  });
+}
+document.getElementById('vrstvy').addEventListener('click', (e) => {
+  const b = e.target.closest('.chip');
+  if (b) show(b.dataset.id);
+});
+show('store.js');
+
+// ---------- graf kódu ----------
+const rows = [
+  ...Object.entries(M).map(([id, m]) => ({ id, n: m.n, c: LAYERS[m.L].c })),
+  { id: 'style.css', n: 847, c: 'var(--pink)' },
+  { id: 'index.html', n: 231, c: 'var(--pink)' },
+].sort((a, b) => b.n - a.n);
+const CMAX = rows[0].n;
+document.getElementById('chart').innerHTML = rows.map((r) =>
+  `<div class="crow" style="--c:${r.c}"><span class="n">${r.id}</span><span class="track"><i style="width:${(r.n / CMAX * 100).toFixed(1)}%"></i></span><span class="v">${r.n}</span></div>`
+).join('');
+const sum = (f) => rows.filter(f).reduce((a, r) => a + r.n, 0);
+const fmt = (n) => n.toLocaleString('cs-CZ');
+const js = sum((r) => r.id.endsWith('.js'));
+const py = sum((r) => r.id.endsWith('.py'));
+const look = sum((r) => r.c === 'var(--pink)');
+document.getElementById('totals').innerHTML =
+  `<span>JavaScript <b>${fmt(js)}</b></span><span>Python <b>${fmt(py)}</b></span><span>HTML a CSS <b>${fmt(look)}</b></span><span>Celkem <b>${fmt(js + py + look)}</b> řádků</span>`;
+
+// ---------- časová osa v datovém modelu ----------
+document.getElementById('ticks').innerHTML =
+  Array.from({ length: 10 }, (_, i) => `<span style="left:${i / 9 * 100}%">${i} s</span>`).join('');
+const json = document.getElementById('json');
+document.querySelectorAll('.lane').forEach((lane) => {
+  const t = lane.dataset.track;
+  const on = (v) => {
+    lane.classList.toggle('on', v);
+    json.querySelectorAll(`.g[data-track="${t}"]`).forEach((g) => g.classList.toggle('on', v));
+  };
+  lane.addEventListener('mouseenter', () => on(true));
+  lane.addEventListener('mouseleave', () => on(false));
+});
+
+// ---------- toky dat ----------
+const COLS = [
+  { k: 'ui', name: 'Rozhraní', c: 'var(--ui)' },
+  { k: 'be', name: 'Backend', c: 'var(--be)' },
+  { k: 'tool', name: 'Nástroje', c: 'var(--tool)' },
+  { k: 'disk', name: 'Disk', c: 'var(--disk)' },
+];
+const FLOWS = [
+  {
+    name: 'Import videa',
+    steps: [
+      ['ui', 'Uživatel přetáhne soubor do okna. <code>api.upload()</code> ho pošle i s průběhem.'],
+      ['be', '<code>POST /api/upload</code> uloží soubor a zavolá <code>Library.import_path()</code>.'],
+      ['disk', 'Soubor jde do <code>workspace/uploads/</code>, záznam do <code>library.json</code>.'],
+      ['tool', '<code>ffprobe</code> zjistí typ, délku, rozměry a otočení.'],
+      ['be', 'Rozhraní hned dostane odpověď a příprava jde do fronty úloh.'],
+      ['tool', '<code>ffmpeg</code> na pozadí vyrobí náhled, vlnku, úseky řeči a proxy 480p.'],
+      ['disk', 'Výsledky jdou do <code>workspace/media/&lt;id&gt;/</code>.'],
+      ['ui', '<code>pollMedia()</code> se ptá na stav. Když je osa prázdná, záběry se tam dají samy a nastaví se formát.'],
+    ],
+    note: 'V okně programu jde vybrat soubory i nativním dialogem. Pak se nic nenahrává, pošle se jen cesta (/api/import-paths) a soubor zůstane, kde je.',
+  },
+  {
+    name: 'Úprava a uložení',
+    steps: [
+      ['ui', 'Uživatel ořízne klip. Změna jde přes <code>commit()</code>.'],
+      ['ui', '<code>normalize()</code> dopočítá pozice, <code>emit(\'project\')</code> překreslí osu, náhled i vlastnosti.'],
+      ['ui', 'Za 0,7 s klidu se spustí <code>save()</code>.'],
+      ['be', '<code>PUT /api/project</code> přijme celý projekt jako JSON.'],
+      ['disk', 'Zapíše se do <code>workspace/project.json</code>.'],
+    ],
+    note: 'Při zavření okna se projekt uloží hned, bez čekání.',
+  },
+  {
+    name: 'Automatické titulky',
+    steps: [
+      ['ui', '<code>generateSubtitles()</code> pošle <code>POST /api/transcribe</code> s id videa.'],
+      ['be', 'Když už přepis existuje, vrátí se hned. Jinak vznikne úloha.'],
+      ['tool', '<code>ffmpeg</code> vytáhne zvuk jako 16 kHz mono WAV.'],
+      ['tool', '<code>whisper-cli</code> ho přepíše s časem každého slova.'],
+      ['be', 'Python vyhodí nesmysly a poskládá krátké titulky.'],
+      ['disk', 'Přepis se uloží k médiu do <code>library.json</code>.'],
+      ['ui', 'Rozhraní přepočítá časy podle ořezu záběrů a přidá klipy na stopu text.'],
+    ],
+    note: 'Přepis je ve zdrojovém čase videa, takže sedí i po pozdějším ořezu nebo odstranění ticha.',
+  },
+  {
+    name: 'Export',
+    steps: [
+      ['ui', '<code>textImages()</code> vykreslí každý text do PNG.'],
+      ['ui', '<code>uploadStickers()</code> pošle PNG nálepek na server.'],
+      ['ui', 'Přidá obálku ztišení hudby a matice filtrů a pošle <code>POST /api/export</code>.'],
+      ['be', '<code>build_command()</code> poskládá filtergraph a spustí úlohu.'],
+      ['tool', '<code>ffmpeg</code> renderuje z originálů v plné kvalitě a hlásí průběh.'],
+      ['disk', 'Hotové video jde do <code>workspace/exports/</code>.'],
+      ['ui', 'Rozhraní se každých 0,4 s ptá na průběh. Na konci konfety a tlačítko „Ukázat soubor“.'],
+    ],
+    note: 'Fronta úloh má jedno vlákno, takže export počká, než se dokončí třeba příprava proxy.',
+  },
+];
+const tabs = document.getElementById('tabs');
+const swim = document.getElementById('swim');
+tabs.innerHTML = FLOWS.map((f, i) => `<button type="button" class="tab" role="tab" id="tab-${i}" data-i="${i}" aria-selected="${i === 0}">${f.name}</button>`).join('');
+function renderFlow(i) {
+  const f = FLOWS[i];
+  tabs.querySelectorAll('.tab').forEach((t) => t.setAttribute('aria-selected', String(+t.dataset.i === i)));
+  swim.setAttribute('aria-labelledby', `tab-${i}`);
+  const head = `<div class="swim-head"><div></div>${COLS.map((c) => `<div style="--c:${c.c}">${c.name}</div>`).join('')}</div>`;
+  const steps = f.steps.map(([k, text], n) => {
+    const cells = COLS.map((c) => c.k === k
+      ? `<div class="cell"><div class="card" style="--c:${c.c}"><span class="who">${c.name}</span>${text}</div></div>`
+      : '<div class="cell"></div>').join('');
+    return `<div class="step"><span class="num">${String(n + 1).padStart(2, '0')}</span>${cells}</div>`;
+  }).join('');
+  swim.innerHTML = head + steps;
+  document.getElementById('flow-note').textContent = f.note;
+}
+tabs.addEventListener('click', (e) => {
+  const t = e.target.closest('.tab');
+  if (t) renderFlow(+t.dataset.i);
+});
+renderFlow(0);
+
+// ---------- mind mapa ----------
+// Vpravo je, z čeho se program skládá (rozhraní, backend, nástroje), vlevo co umí,
+// kde má data a jakými zásadami se řídí. [název, kde v kódu, vysvětlení]
+const MAP = [
+  { name: 'Rozhraní', c: 'var(--ui)', side: 1, x: 830, y: 150, where: 'ui/', d: 'HTML, CSS a JavaScript. Všechno, co uživatel vidí a ovládá.', leaves: [
+    ['Průvodce krok za krokem', 'guide.js', '8 kroků od nahrání materiálu po export, pro úplné začátečníky.'],
+    ['Plný editor', 'app.js', 'Levý panel, náhled, vlastnosti a časová osa se všemi pěti stopami.'],
+    ['Časová osa', 'timeline.js', 'Pět stop: video, efekty, text, nálepky a zvuk. Přesouvání, ořez, přetahování.'],
+    ['Náhled', 'player.js', 'Skládá časovou osu za běhu ze dvou vrstev videa. Řídí ho hodiny prohlížeče.'],
+    ['Stav a události', 'store.js', 'Jeden centrální stav, commit(), Zpět/Znovu a automatické ukládání.'],
+    ['Komunikace', 'api.js', 'Volá backend přes HTTP a čeká na dokončení úloh.'],
+  ] },
+  { name: 'Backend', c: 'var(--be)', side: 1, x: 870, y: 410, where: 'klipko/', d: 'Python. Server jen na 127.0.0.1, práce se soubory a těžké výpočty.', leaves: [
+    ['HTTP server', 'server.py', 'JSON API /api/… a soubory /files/… s podporou Range.'],
+    ['Knihovna médií', 'media.py', 'Import, náhled, vlnka, úseky řeči a proxy kopie 480p.'],
+    ['Export', 'export.py', 'Celou časovou osu převede na jeden příkaz FFmpeg.'],
+    ['Přepis řeči', 'transcribe.py', 'whisper.cpp s časem každého slova, z toho krátké titulky.'],
+    ['Fronta úloh', 'jobs.py', 'Jedna těžká úloha naráz, průběh v procentech.'],
+  ] },
+  { name: 'Nástroje', c: 'var(--tool)', side: 1, x: 830, y: 670, where: 'bin/ · models/', d: 'Hotové programy, které backend jen spouští se správnými parametry.', leaves: [
+    ['FFmpeg', 'bin/ffmpeg', 'Proxy kopie, náhledy, vlnky, hledání řeči a výsledné video.'],
+    ['ffprobe', 'bin/ffprobe', 'Zjistí typ, délku, rozměry a otočení souboru.'],
+    ['whisper.cpp', 'bin/whisper-cli', 'Přepis řeči offline, jen na procesoru, bez placeného API.'],
+    ['pywebview', 'run.py', 'Okno programu přes prohlížeč, který už je v systému (WebView2).'],
+  ] },
+  { name: 'Funkce', c: 'var(--pink)', side: -1, x: 370, y: 150, where: 'co umí', d: 'Co program nabízí uživateli.', leaves: [
+    ['Střih a ořez', 'actions.js', 'Rozdělit, zkrátit, přesunout a zrychlit nebo zpomalit záběr.'],
+    ['Přechody', 'player.js · xfade', 'Prolnutí, přes černou a posun mezi záběry.'],
+    ['Automatické titulky', 'transcribe.py', 'Přepis řeči na titulky ve třech stylech.'],
+    ['Efekty kamery', 'effects.js', 'Přiblížení, oddálení, rychlý zoom, posun a otřes.'],
+    ['Nálepky a texty', 'stickers.js · textimg.js', 'Emoji a nadpisy s animacemi nástupu.'],
+    ['Hudba a ztišení', 'ducking.js', 'Podkres, zvukové efekty a hudba, která se pod řečí sama ztiší.'],
+    ['Udělej to za mě', 'magic.js · silence.js', 'Odstranění ticha, přechody, titulky, efekty a hudba jedním kliknutím.'],
+  ] },
+  { name: 'Data', c: 'var(--disk)', side: -1, x: 330, y: 410, where: 'workspace/', d: 'Všechno se ukládá do složky vedle programu. Žádná databáze.', leaves: [
+    ['project.json', 'workspace/', 'Aktuální projekt: formát, styl titulků a pět stop s klipy.'],
+    ['library.json', 'workspace/', 'Importovaná média: cesta, rozměry, úseky řeči a přepis.'],
+    ['Proxy a náhledy', 'workspace/media/', 'proxy.mp4, thumb.jpg a wave.png pro každé médium.'],
+    ['Hotová videa', 'workspace/exports/', 'Výsledné soubory MP4.'],
+  ] },
+  { name: 'Zásady', c: '#4ADE80', side: -1, x: 370, y: 670, where: 'proč takhle', d: 'Pravidla, podle kterých se rozhodovalo o celé architektuře.', leaves: [
+    ['Offline', 'bez internetu', 'Žádný cloud, videa nikam neodcházejí.'],
+    ['Slabé PC', 'proxy · 1 úloha naráz', 'Editace nad malou kopií, hardwarové kódování.'],
+    ['Přenosnost', 'workspace/', 'Všechno vedle programu, takže jde spustit i z flashky.'],
+    ['Jednoduchost', 'bez frameworků', 'Žádné npm, build krok ani databáze.'],
+    ['Bezpečnost', '127.0.0.1', 'Jen lokální adresa, kontrola hlaviček Host a Origin.'],
+    ['Náhled = export', 'stejné vzorce', 'Prohlížeč i FFmpeg počítají efekty stejně, texty jsou tentýž obrázek.'],
+  ] },
+];
+const ROOT = { name: 'Klipko', where: 'run.py', c: 'var(--text)', d: 'Střihový program pro začátečníky. Malý webový server v Pythonu, rozhraní v HTML a JavaScriptu a FFmpeg na práci s videem.' };
+
+const NS = 'http://www.w3.org/2000/svg';
+const mm = document.getElementById('mm');
+const gE = document.getElementById('mm-edges');
+const gN = document.getElementById('mm-nodes');
+const cap = document.getElementById('mm-cap');
+const CX = 600, CY = 410, GAP = 36, LEAF_OFF = 130;
+const el = (tag, attrs, parent) => {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  parent?.appendChild(e);
+  return e;
+};
+const curve = (x1, y1, x2, y2) => {
+  const mx = (x1 + x2) / 2;
+  return `M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}`;
+};
+// uzel = zaoblený obdélník podle šířky textu; anchor: -1 končí v x, 0 střed, 1 začíná v x
+function pill(g, x, y, text, { size, padX, h, anchor, cls }) {
+  const t = el('text', { y: y + size * 0.35 }, g);
+  t.textContent = text;
+  const w = t.getComputedTextLength() + padX * 2;
+  const left = anchor === 0 ? x - w / 2 : anchor === 1 ? x : x - w;
+  t.setAttribute('x', left + padX);
+  const r = el('rect', { x: left, y: y - h / 2, width: w, height: h, rx: h / 2 });
+  g.insertBefore(r, t);
+  g.setAttribute('class', `node ${cls}`);
+  return { left, right: left + w, w };
+}
+
+const parts = []; // { node, edges, branch }
+function buildMap() {
+  gE.textContent = '';
+  gN.textContent = '';
+  parts.length = 0;
+
+  const root = el('g', { tabindex: 0 }, gN);
+  el('rect', { x: CX - 130, y: CY - 52, width: 260, height: 104, rx: 22, style: 'fill:var(--bg)', stroke: 'url(#mm-grad)', 'stroke-width': 2 }, root);
+  const rt = el('text', { x: CX, y: CY + 6, 'text-anchor': 'middle', fill: 'url(#mm-grad)' }, root);
+  rt.textContent = 'Klipko';
+  const rs = el('text', { x: CX, y: CY + 32, 'text-anchor': 'middle', class: 'sub' }, root);
+  rs.textContent = 'ARCHITEKTURA';
+  root.setAttribute('class', 'node root');
+  parts.push({ node: root, info: ROOT, branch: null, edges: [] });
+
+  MAP.forEach((b, bi) => {
+    const trunk = el('path', { class: 'edge trunk', d: curve(CX + b.side * 130, CY, b.x, b.y), style: `stroke:${b.c}` }, gE);
+    const bg = el('g', { tabindex: 0, style: `--c:${b.c}` }, gN);
+    const bp = pill(bg, b.x, b.y, b.name, { size: 17, padX: 20, h: 44, anchor: 0, cls: 'branch' });
+    bg.querySelector('rect').style.fill = b.c;
+    parts.push({ node: bg, info: b, branch: bi, edges: [trunk] });
+
+    const n = b.leaves.length;
+    b.leaves.forEach(([name, where, d], li) => {
+      const ly = b.y + (li - (n - 1) / 2) * GAP;
+      const lx = b.x + b.side * LEAF_OFF;
+      const startX = b.side > 0 ? bp.right : bp.left;
+      const edge = el('path', { class: 'edge', d: curve(startX, b.y, lx, ly), style: `stroke:${b.c}` }, gE);
+      const lg = el('g', { tabindex: 0, style: `--c:${b.c}` }, gN);
+      pill(lg, lx, ly, name, { size: 14, padX: 12, h: 28, anchor: b.side, cls: 'leaf' });
+      parts.push({ node: lg, info: { name, where, d, c: b.c, parent: b.name }, branch: bi, leaf: true, edges: [edge, trunk] });
+    });
+  });
+}
+
+let pinned = null;
+function activate(p) {
+  parts.forEach((x) => { x.node.classList.remove('hl', 'on'); x.edges.forEach((e) => e.classList.remove('hl')); });
+  if (!p || p.branch === null) {
+    mm.classList.remove('focus');
+  } else {
+    mm.classList.add('focus');
+    parts[0].node.classList.add('hl');
+    parts.filter((x) => x.branch === p.branch && (!p.leaf || !x.leaf || x === p)).forEach((x) => {
+      x.node.classList.add('hl');
+      x.edges.forEach((e) => e.classList.add('hl'));
+    });
+    if (p.leaf) p.node.classList.add('on');
+  }
+  const i = (p || parts[0]).info;
+  cap.style.setProperty('--c', i.c);
+  cap.innerHTML = `<b>${esc(i.parent ? `${i.parent} › ${i.name}` : i.name)}</b><span>${esc(i.where)}</span><p>${esc(i.d)}</p>`;
+}
+function bindMap() {
+  parts.forEach((p) => {
+    p.node.addEventListener('pointerenter', () => activate(p));
+    p.node.addEventListener('focus', () => activate(p));
+    p.node.addEventListener('click', () => { pinned = pinned === p ? null : p; activate(pinned || p); });
+  });
+  mm.querySelector('svg').addEventListener('pointerleave', () => activate(pinned));
+}
+(document.fonts?.ready || Promise.resolve()).then(() => { buildMap(); bindMap(); activate(null); });
+</script>
+</body>
+</html>
