@@ -340,6 +340,9 @@ function onTrackDown(e, track) {
       node.style.left = `${c.start * S.zoom}px`;
       node.style.width = `${dur(c) * S.zoom}px`;
       node.querySelector('.clip-dur').textContent = fmtDur(dur(c));
+      // Video stopa je magnetická: ostatní klipy se přisunou hned při tažení,
+      // ne až po puštění – jinak tam chvíli zeje mezera a pak to „cvakne“.
+      if (track === 'video') previewVideoLayout(orig.id, patch);
       result = patch;
     }
   };
@@ -369,6 +372,23 @@ function onTrackDown(e, track) {
   node.addEventListener('pointermove', onMove);
   node.addEventListener('pointerup', onUp);
   node.addEventListener('pointercancel', onUp);
+}
+
+/** Rozložení video stopy během ořezu: stejný výpočet jako normalize() ve store.js,
+ *  jen nad dočasnou kopií – projekt se mění až po puštění myši (kvůli undo). */
+function previewVideoLayout(id, patch) {
+  const el = trackEl.video;
+  const list = S.project.tracks.video.map((c) => (c.id === id ? { ...c, ...patch } : c));
+  let t = 0;
+  list.forEach((c, i) => {
+    const td = i ? transitionDur(list[i - 1], c) : 0;
+    const start = t - td;
+    t = start + dur(c);
+    const node = el.querySelector(`.clip[data-id="${c.id}"]`);
+    if (node) node.style.left = `${start * S.zoom}px`;
+    const j = i && el.querySelector(`.junction[data-clip="${c.id}"]`);
+    if (j) j.style.left = `${(start + td / 2) * S.zoom}px`;
+  });
 }
 
 /** Pořadí, na které by se klip vložil ve video stopě (podle středů klipů). */
