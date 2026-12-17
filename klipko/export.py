@@ -79,6 +79,9 @@ def _atempo(speed: float) -> str:
     return ",".join(parts) + ","
 
 
+GAP_EPS = 0.02  # menší mezera se bere jako „klipy navazují“ – stejně jako GAP_EPS v ui/js/store.js
+
+
 def transition_dur(prev: Optional[dict], clip: dict) -> float:
     """Stejné pravidlo jako transitionDur() v ui/js/store.js – max. půlka kratšího klipu."""
     tr = clip.get("transition") or {}
@@ -297,8 +300,23 @@ def build_command(project: dict, lib: Library, quality: str, out_path: Path, wor
             name = media["name"] if media else "?"
             raise FFmpegError(f"Soubor „{name}“ se nepodařilo najít. Nepřesunul jsi ho jinam? "
                               "Vrať ho zpátky, nebo klip z časové osy smaž.")
-    clips = video_clips
-    for clip in clips:
+    # Bez magnetu můžou být mezi klipy mezery – ty vyplníme černým obrazem s tichem
+    # (pseudo-klip bez mediaId), aby všechno za mezerou zůstalo na svém místě.
+    clips = []
+    cursor = 0.0
+    for clip in video_clips:
+        gap = float(clip.get("start", cursor)) - cursor
+        if gap > GAP_EPS and not clip.get("transition"):
+            clips.append({"id": f"gap{len(clips)}", "gap": True, "in": 0.0, "out": gap})
+        clips.append(clip)
+        cursor = max(cursor, float(clip.get("start", cursor)) + _dur(clip))
+
+    for k, clip in enumerate(clips):
+        if clip.get("gap"):
+            d = _dur(clip)
+            filters.append(f"color=c=black:s={W}x{H}:r={FPS}:d={d:.3f},format=yuv420p,setsar=1,settb=AVTB[v{k}]")
+            filters.append(f"anullsrc=r=48000:cl=stereo,atrim=duration={d:.3f}[a{k}]")
+            continue
         media = lib.get(clip["mediaId"])
         d = _dur(clip)
         if media["kind"] == "image":
@@ -316,16 +334,16 @@ def build_command(project: dict, lib: Library, quality: str, out_path: Path, wor
             + f"fps={FPS},format=yuv420p,"
             f"trim=duration={d:.3f},setpts=PTS-STARTPTS,"
             # settb=AVTB: concat a xfade musí počítat čas ve stejných jednotkách, jinak xfade spadne
-            + f"settb=AVTB[v{idx}]"
+            + f"settb=AVTB[v{k}]"
         )
         if media["hasAudio"]:
             vol = float(clip.get("volume", 1))
             filters.append(
                 f"[{idx}:a]aformat=sample_rates=48000:channel_layouts=stereo,volume={vol:.2f},{_atempo(sp)}"
-                f"apad,atrim=duration={d:.3f},asetpts=PTS-STARTPTS[a{idx}]"
+                f"apad,atrim=duration={d:.3f},asetpts=PTS-STARTPTS[a{k}]"
             )
         else:
-            filters.append(f"anullsrc=r=48000:cl=stereo,atrim=duration={d:.3f}[a{idx}]")
+            filters.append(f"anullsrc=r=48000:cl=stereo,atrim=duration={d:.3f}[a{k}]")
         idx += 1
 
     v_out, a_out, total = _join_clips(clips, filters)

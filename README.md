@@ -396,7 +396,7 @@ nové R, G, B = kombinace starých + posun.
 - Formát videa (na výšku / na šířku / čtverec) se nastaví sám podle prvního záběru,
   i u videa z mobilu natočeného na výšku (otočení z metadat bere `probe()` v úvahu)
 - Import přetažením souborů nebo tlačítkem, náhledy a vlnovky zvuku
-- Časová osa s 5 stopami (Video, Efekty, Text, Nálepky, Zvuk): magnetická video stopa,
+- Časová osa s 5 stopami (Video, Efekty, Text, Nálepky, Zvuk): magnetická video stopa (magnet jde vypnout – klipy pak zůstanou, kam je dáš, a mezera je ve videu černá),
   přesouvání, ořez za kraje, přichytávání, přiblížení. Překrývající se klipy se samy
   rozdělí do pruhů nad sebou.
 - Rozdělení (S), mazání (Delete), Zpět/Znovu (Ctrl+Z / Ctrl+Y)

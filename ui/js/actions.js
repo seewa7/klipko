@@ -2,8 +2,8 @@
 
 import { api, native, waitForJob } from './api.js';
 import {
-  S, TR_PREFIX, clipAt, commit, dur, emit, end, findClip, findTransition, select, setMedia, speedOf, srcTime, transitionDur,
-  uid,
+  S, TR_PREFIX, clipAt, commit, dur, emit, end, findClip, findTransition, fitVideo, isMagnetic, select, setMedia, speedOf,
+  srcTime, touches, transitionDur, uid, videoEnd,
 } from './store.js';
 import { clipVoice } from './ducking.js';
 import { EFFECT, newEffect } from './effects.js';
@@ -25,11 +25,13 @@ export function addMediaClip(mediaId, { track = null, index = null, at = null } 
   if (wanted === 'video' && media.kind === 'audio') toast('Hudba a zvuky patří do stopy Zvuk 🎵');
 
   const clip = { id: uid(), mediaId, in: 0, out: media.kind === 'image' ? 4 : media.duration, start: 0, volume: 1 };
+  // bez magnetu leží klip tam, kam ho uživatel pustil (jinak na konci stopy)
+  if (track === 'video') clip.start = isMagnetic() ? 0 : fitVideo(at ?? videoEnd(), dur(clip));
   const fmt = track === 'video' && !S.project.tracks.video.length && formatOf(media);
   commit((p) => {
     if (track === 'video') {
       const list = p.tracks.video;
-      list.splice(index ?? list.length, 0, clip);
+      list.splice(isMagnetic(p) ? (index ?? list.length) : list.length, 0, clip); // bez magnetu seřadí normalize()
       if (fmt) p.format = fmt;
     } else {
       clip.start = at ?? S.time;
@@ -58,8 +60,11 @@ export function appendClips(items) {
   if (!items.length) return;
   const fmt = !S.project.tracks.video.length && formatOf(items[0]);
   commit((p) => {
+    let t = videoEnd(p); // nové klipy jdou za sebe na konec stopy (s magnetem i bez něj)
     for (const m of items) {
-      p.tracks.video.push({ id: uid(), mediaId: m.id, in: 0, out: m.kind === 'image' ? 4 : m.duration, start: 0, volume: 1 });
+      const c = { id: uid(), mediaId: m.id, in: 0, out: m.kind === 'image' ? 4 : m.duration, start: t, volume: 1 };
+      p.tracks.video.push(c);
+      t = end(c);
     }
     if (fmt) p.format = fmt;
   });
@@ -195,6 +200,7 @@ export function nearestJunction(t) {
   let best = null;
   let bestDist = Infinity;
   for (let i = 1; i < list.length; i++) {
+    if (!touches(list[i - 1], list[i])) continue; // přes mezeru se přecházet nedá
     const mid = list[i].start + transitionDur(list[i - 1], list[i]) / 2;
     const dist = Math.abs(mid - t);
     if (dist < bestDist) { bestDist = dist; best = list[i].id; }
@@ -212,6 +218,7 @@ export function applyTransition(type) {
     if (idx > 0) target = list[idx].id;
   }
   target ||= nearestJunction(S.time);
+  if (!target) return toast('Přechod jde jen mezi klipy, které na sebe navazují. Přisuň je k sobě 🧲');
   setTransition(target, { type });
   select(TR_PREFIX + target);
   toast(`${TRANSITION_NAMES[type]} přidáno ✨`, { type: 'success', timeout: 1600 });
@@ -220,8 +227,10 @@ export function applyTransition(type) {
 export function applyTransitionEverywhere(type = 'fade', duration = DEFAULT_TRANSITION_DUR) {
   const list = S.project.tracks.video;
   if (list.length < 2) return toast('Přechod potřebuje aspoň dva klipy za sebou ve stopě Video 🎬');
-  commit((p) => p.tracks.video.forEach((c, i) => { if (i > 0) c.transition = { type, duration }; }));
-  toast(`${TRANSITION_NAMES[type]} je teď mezi všemi klipy (${list.length - 1}×) ✨`, { type: 'success' });
+  const n = list.filter((c, i) => touches(list[i - 1], c)).length;
+  if (!n) return toast('Přechod jde jen mezi klipy, které na sebe navazují. Přisuň je k sobě 🧲');
+  commit((p) => p.tracks.video.forEach((c, i, all) => { if (touches(all[i - 1], c)) c.transition = { type, duration }; }));
+  toast(`${TRANSITION_NAMES[type]} je teď mezi všemi navazujícími klipy (${n}×) ✨`, { type: 'success' });
 }
 
 // ------------------------------------------------------------ import

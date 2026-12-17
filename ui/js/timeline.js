@@ -7,9 +7,10 @@ import { hasLook } from './looks.js';
 import { EFFECT } from './effects.js';
 import { STICKER_ANIMS } from './stickers.js';
 import {
-  S, TRACKS, TR_PREFIX, commit, dur, end, findClip, on, projectDuration, select, setTime, speedOf, transitionDur,
+  S, TRACKS, TR_PREFIX, commit, dur, end, findClip, fitVideo, isMagnetic, on, projectDuration, select, setTime, speedOf,
+  touches, transitionDur,
 } from './store.js';
-import { $, clamp, fmtDur, fmtTime, icon, num, paintRange } from './util.js';
+import { $, clamp, fmtDur, fmtTime, icon, num, paintRange, toast } from './util.js';
 
 export const DRAG_TYPE = 'application/x-klipko-media';
 export const TRANSITION_DRAG_TYPE = 'application/x-klipko-transition';
@@ -59,11 +60,32 @@ export function initTimeline() {
     }
   }, { passive: false });
 
+  $('#magnet-btn').addEventListener('click', toggleMagnet);
+
   on('project', render);
   on('media', render);
   on('select', renderSelection);
   on('time', movePlayhead);
   new ResizeObserver(render).observe(scroll);
+}
+
+/**
+ * Magnet stopy Video. Zapnutý: klipy jdou za sebou bez mezer (přisunou se samy).
+ * Vypnutý: klip zůstane tam, kam ho pustíš, mezera ve videu bude černá.
+ */
+function toggleMagnet() {
+  const on = !isMagnetic();
+  commit((p) => { if (on) delete p.magnet; else p.magnet = false; });
+  toast(on ? 'Magnet zapnutý – klipy ve stopě Video se přisunuly k sobě 🧲'
+    : 'Magnet vypnutý – klipy zůstanou tam, kam je dáš. Mezera bude ve videu černá.', { timeout: 3500 });
+}
+
+function renderMagnet() {
+  const btn = $('#magnet-btn');
+  const on = isMagnetic();
+  btn.setAttribute('aria-pressed', String(on));
+  btn.dataset.tip = on ? 'Magnet je zapnutý: klipy ve stopě Video se k sobě přisouvají. Kliknutím vypneš.'
+    : 'Magnet je vypnutý: klipy zůstanou, kam je dáš. Kliknutím je zase přisuneš k sobě.';
 }
 
 const xToTime = (clientX) => Math.max(0, (clientX - content.getBoundingClientRect().left) / S.zoom);
@@ -87,6 +109,7 @@ function render() {
   content.style.width = `${width}px`;
   renderRuler(width);
   for (const t of TRACKS) renderTrack(t);
+  renderMagnet();
   renderSelection();
   movePlayhead();
 }
@@ -219,6 +242,7 @@ function renderJunctions(el, clips) {
   const existing = new Map([...el.querySelectorAll('.junction')].map((n) => [n.dataset.clip, n]));
   for (let i = 1; i < clips.length; i++) {
     const c = clips[i];
+    if (!touches(clips[i - 1], c)) continue; // přes mezeru přechod nejde
     let node = existing.get(c.id);
     existing.delete(c.id);
     if (!node) {
@@ -302,6 +326,9 @@ function onTrackDown(e, track) {
   const sourced = media && media.kind !== 'image'; // má zdroj s pevnou délkou
   const maxOut = sourced ? media.duration : Infinity;
   const sp = speedOf(orig); // posun myší je v čase osy, in/out jsou ve zdroji → násobíme rychlostí
+  const magnetic = track === 'video' && isMagnetic();
+  // bez magnetu se klip nesmí ořezem roztáhnout přes sousední klip
+  const free = track === 'video' && !magnetic && freeSpace(orig);
   const x0 = e.clientX;
   let moved = false;
   let result = null;
@@ -314,7 +341,13 @@ function onTrackDown(e, track) {
     moved = true;
     const d = dx / S.zoom;
 
-    if (mode === 'move' && track === 'video') {
+    if (mode === 'move' && track === 'video' && !magnetic) {
+      // bez magnetu: volný přesun, jen se nesmí překrýt s jiným klipem
+      node.classList.add('dragging');
+      const start = fitVideo(snap(Math.max(0, orig.start + d), dur(orig), orig.id), dur(orig), orig.id);
+      node.style.left = `${start * S.zoom}px`;
+      result = { start };
+    } else if (mode === 'move' && track === 'video') {
       node.classList.add('dragging');
       node.style.transform = `translateX(${dx}px)`;
       const index = insertIndex(ev.clientX);
@@ -329,12 +362,14 @@ function onTrackDown(e, track) {
       node.classList.add('trimming');
       let patch;
       if (mode === 'trim-r') {
-        patch = { out: clamp(orig.out + d * sp, orig.in + MIN_DUR * sp, maxOut) };
+        const hi = free ? Math.min(maxOut, orig.out + Math.max(0, free.after - end(orig)) * sp) : maxOut;
+        patch = { out: clamp(orig.out + d * sp, orig.in + MIN_DUR * sp, hi) };
       } else {
-        const lo = track === 'video' ? (sourced ? -orig.in / sp : -Infinity) : -Math.min(orig.start, sourced ? orig.in / sp : Infinity);
+        const room = magnetic ? Infinity : free ? orig.start - free.before : orig.start; // kam až jde začátek doleva
+        const lo = -Math.min(room, sourced ? orig.in / sp : Infinity);
         const dd = clamp(d, lo, dur(orig) - MIN_DUR);
         patch = sourced ? { in: orig.in + dd * sp } : { out: orig.out - dd };
-        if (track !== 'video') patch.start = orig.start + dd;
+        if (!magnetic) patch.start = orig.start + dd;
       }
       const c = { ...orig, ...patch };
       node.style.left = `${c.start * S.zoom}px`;
@@ -342,7 +377,7 @@ function onTrackDown(e, track) {
       node.querySelector('.clip-dur').textContent = fmtDur(dur(c));
       // Video stopa je magnetická: ostatní klipy se přisunou hned při tažení,
       // ne až po puštění – jinak tam chvíli zeje mezera a pak to „cvakne“.
-      if (track === 'video') previewVideoLayout(orig.id, patch);
+      if (magnetic) previewVideoLayout(orig.id, patch);
       result = patch;
     }
   };
@@ -359,7 +394,7 @@ function onTrackDown(e, track) {
     commit((p) => {
       const f = findClip(orig.id, p);
       if (!f) return;
-      if (mode === 'move' && track === 'video') {
+      if (mode === 'move' && magnetic) {
         const list = p.tracks.video;
         const [c] = list.splice(f.index, 1);
         list.splice(result.index > f.index ? result.index - 1 : result.index, 0, c);
@@ -389,6 +424,20 @@ function previewVideoLayout(id, patch) {
     const j = i && el.querySelector(`.junction[data-clip="${c.id}"]`);
     if (j) j.style.left = `${(start + td / 2) * S.zoom}px`;
   });
+}
+
+/** Volné místo kolem klipu ve stopě Video bez magnetu: kde končí předchozí a začíná další klip. */
+function freeSpace(clip) {
+  let before = 0;
+  let after = Infinity;
+  for (const c of S.project.tracks.video) {
+    if (c.id === clip.id) continue;
+    if (c.start < clip.start) before = Math.max(before, end(c));
+    else after = Math.min(after, c.start);
+  }
+  // klip s přechodem se s předchozím záměrně překrývá – to není kolize
+  if (clip.transition) before = Math.min(before, clip.start);
+  return { before, after };
 }
 
 /** Pořadí, na které by se klip vložil ve video stopě (podle středů klipů). */
@@ -441,7 +490,7 @@ function setupDrop(track) {
     e.preventDefault();
     e.dataTransfer.dropEffect = 'copy';
     el.classList.add('drag-over');
-    if (track === 'video') showMarker(track, insertIndex(e.clientX));
+    if (track === 'video' && isMagnetic()) showMarker(track, insertIndex(e.clientX));
     else showMarker(track, xToTime(e.clientX), true);
   });
   el.addEventListener('dragleave', () => { el.classList.remove('drag-over'); marker.hidden = true; });
@@ -451,7 +500,7 @@ function setupDrop(track) {
     marker.hidden = true;
     if (!id) return;
     e.preventDefault();
-    if (track === 'video') addMediaClip(id, { track: 'video', index: insertIndex(e.clientX) });
+    if (track === 'video') addMediaClip(id, { track: 'video', index: insertIndex(e.clientX), at: xToTime(e.clientX) });
     else if (track === 'audio') addMediaClip(id, { track: 'audio', at: xToTime(e.clientX) });
     else addMediaClip(id); // na textovou stopu média nepatří – dáme je tam, kam patří
   });

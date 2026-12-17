@@ -161,8 +161,12 @@ function syncVideo(t) {
   const list = S.project.tracks.video;
   const plan = [null, null];
   let i = list.findLastIndex((c) => c.start <= t);
-  if (i < 0 && list.length) i = 0;
-  if (i >= 0) {
+  if (i < 0 && list.length) {
+    plan[0] = { clip: list[0], role: 'preload' }; // před prvním klipem (bez magnetu) je černo
+  } else if (i >= 0 && t >= end(list[i]) && i < list.length - 1) {
+    // mezera mezi klipy (magnet vypnutý): černo, další klip se zatím připraví
+    plan[(i + 1) % 2] = { clip: list[i + 1], role: 'preload' };
+  } else if (i >= 0) {
     const cur = list[i];
     const td = transitionDur(list[i - 1], cur);
     if (td > 0 && t < cur.start + td) {

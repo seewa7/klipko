@@ -411,7 +411,7 @@ v paměti, vrací přes Zpět/Znovu i posílá na export.
 | `start` | Kde klip začíná na časové ose (v sekundách). |
 | `in`, `out` | Jaký kus zdrojového souboru se použije. Ořez klipu jen mění tato čísla, soubor zůstává celý. |
 | `speed` | Rychlost. Na ose zabere klip `(out − in) / speed`. |
-| **magnetická stopa** | U stopy `video` se `start` nezadává ručně, dopočítá ho `normalize()`. Klipy na sebe navazují jako v iMovie. |
+| **magnetická stopa** | U stopy `video` se `start` nezadává ručně, dopočítá ho `normalize()`. Klipy na sebe navazují jako v iMovie. Tlačítkem **Magnet** jde vypnout (`magnet: false` v projektu): klipy pak leží volně, nesmí se jen překrývat, mezery export vyplní černou a tichem. Průvodce má magnet vždy zapnutý. |
 | `transition` | Přechod **z předchozího klipu do tohoto**. Klipy se o jeho délku překrývají. |
 | `mediaId` | Odkaz do knihovny médií. Projekt neobsahuje cesty k souborům, jen tyto odkazy. |
 

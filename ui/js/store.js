@@ -6,7 +6,9 @@
 //   start = kde klip začíná na časové ose, in/out = jaký kus zdroje se použije.
 //   speed = rychlost (2 = dvakrát rychleji) – na ose pak klip zabere (out − in) / speed.
 //   Stopa „video“ je magnetická – klipy jdou za sebou bez mezer (jako v iMovie),
-//   takže start se u ní dopočítává sám.
+//   takže start se u ní dopočítává sám. Magnet jde v plném editoru vypnout
+//   (magnet: false v projektu): klipy pak leží, kam je uživatel dal, a v mezerách
+//   je černá. Průvodce má magnet vždy zapnutý.
 //   transition = { type, duration } – přechod Z předchozího klipu DO tohoto.
 //   Stopa „effect“ = efekty kamery nad videem (effect, amount, x, y – viz effects.js).
 //   Při přechodu se klipy o jeho délku překrývají (stejně jako filtr xfade v FFmpegu).
@@ -44,6 +46,39 @@ export const TRACKS = ['video', 'effect', 'text', 'sticker', 'audio'];
 export const TRANSITION_TYPES = ['fade', 'black', 'slide'];
 export const TR_PREFIX = 'tr:'; // výběr přechodu = „tr:<id klipu, do kterého se přechází>“
 
+/** Menší mezera než tohle se bere jako „klipy na sebe navazují“ (zaokrouhlení, přichycení). */
+export const GAP_EPS = 0.02;
+
+/** Drží stopa Video klipy u sebe? Průvodce počítá s navazujícími klipy, tam je magnet vždy. */
+export const isMagnetic = (p = S.project) => p?.magnet !== false || S.guided;
+
+/** Navazuje klip c na předchozí klip prev (dá se mezi nimi dát přechod)? */
+export const touches = (prev, c) => !!prev && c.start <= end(prev) + GAP_EPS;
+
+/** Kde končí stopa Video – sem se přidávají nové klipy. */
+export const videoEnd = (p = S.project) => p.tracks.video.reduce((m, c) => Math.max(m, end(c)), 0);
+
+/**
+ * Stopa Video bez magnetu: nejbližší začátek k `start`, kde se klip délky `length`
+ * nepřekryje s ostatními klipy (s `selfId` se nepočítá – to je ten, kterým se hýbe).
+ */
+export function fitVideo(start, length, selfId = null, p = S.project) {
+  const others = p.tracks.video.filter((c) => c.id !== selfId).sort((a, b) => a.start - b.start);
+  let best = Math.max(0, start);
+  let bestDist = Infinity;
+  let from = 0; // začátek aktuální volné mezery
+  for (const gapEnd of [...others.map((c) => c.start), Infinity]) {
+    if (gapEnd - from >= length - GAP_EPS) {
+      const s = Math.min(Math.max(start, from), gapEnd - length);
+      const d = Math.abs(s - start);
+      if (d < bestDist) { bestDist = d; best = Math.max(from, s); }
+    }
+    const c = others.find((x) => x.start === gapEnd);
+    if (c) from = Math.max(from, end(c));
+  }
+  return best;
+}
+
 /** Skutečná délka přechodu – nikdy nesmí sníst víc než půlku kratšího z klipů. */
 export function transitionDur(prev, c) {
   const tr = c?.transition;
@@ -68,12 +103,25 @@ export function normalize(p) {
   p.ducking = { enabled: true, amount: 0.25, ...p.ducking }; // ztišení hudby při řeči (ducking.js)
   p.tracks ||= {};
   for (const t of TRACKS) p.tracks[t] ||= [];
-  let t = 0;
-  p.tracks.video.forEach((c, i, list) => {
-    if (i === 0) delete c.transition; // první klip nemá z čeho přecházet
-    c.start = t - transitionDur(list[i - 1], c);
-    t = c.start + dur(c);
-  });
+  if (isMagnetic(p)) {
+    let t = 0;
+    p.tracks.video.forEach((c, i, list) => {
+      if (i === 0) delete c.transition; // první klip nemá z čeho přecházet
+      c.start = t - transitionDur(list[i - 1], c);
+      t = c.start + dur(c);
+    });
+  } else {
+    // Bez magnetu: klipy zůstanou, kde jsou, jen se nesmí překrývat (pozdější se odsune).
+    // Přechod jde jen mezi klipy, které na sebe navazují – roztažením od sebe zmizí.
+    const list = p.tracks.video.sort((a, b) => a.start - b.start);
+    list.forEach((c, i) => {
+      const prev = list[i - 1];
+      if (!prev) { delete c.transition; c.start = Math.max(0, c.start); return; }
+      const prevEnd = end(prev);
+      if (c.transition && c.start <= prevEnd + GAP_EPS) c.start = prevEnd - transitionDur(prev, c);
+      else { delete c.transition; c.start = Math.max(c.start, prevEnd); }
+    });
+  }
   for (const name of ['effect', 'text', 'sticker', 'audio']) {
     for (const c of p.tracks[name]) c.start = Math.max(0, c.start);
     p.tracks[name].sort((a, b) => a.start - b.start);

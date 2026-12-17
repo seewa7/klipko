@@ -518,6 +518,10 @@ input[type="range"]:hover::-webkit-slider-thumb { transform: scale(1.2); }
 .tl-toolbar { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--line); }
 .tool-group { display: flex; align-items: center; gap: 6px; }
 .tool-group input[type="range"] { width: 130px; }
+/* přepínač magnetu stopy Video: zapnutý = barevný, vypnutý = šedý a přeškrtnutý */
+.tool-btn.toggle[aria-pressed="true"] { color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.tool-btn.toggle[aria-pressed="false"] { opacity: .75; }
+.tool-btn.toggle[aria-pressed="false"] svg { opacity: .6; }
 .tool-btn { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 12px; border-radius: 10px; font-weight: 650; font-size: 13px; color: var(--text-2); transition: background .2s, color .2s, transform .25s var(--spring); }
 .tool-btn:hover { background: var(--raised-2); color: var(--text); transform: translateY(-1px); }
 .tool-btn:active { transform: scale(.95); }
@@ -692,7 +696,7 @@ details.err pre { white-space: pre-wrap; max-height: 160px; overflow: auto; back
 /* přechody mají v průvodci svůj krok – na ose by „+“ mezi záběry jen mátlo */
 .app.guided .junction { display: none; }
 .app.guided .sidebar, .app.guided .inspector, .app.guided #export-btn,
-.app.guided #autosub-btn, .app.guided #silence-btn, .app.guided .tl-toolbar .sep { display: none; }
+.app.guided #autosub-btn, .app.guided #silence-btn, .app.guided #magnet-btn, .app.guided .tl-toolbar .sep { display: none; }
 .app.guided .tl-heads, .app.guided .tl-content { grid-template-rows: 26px; grid-auto-rows: 48px; }
 .app.guided .tl-content { height: auto; }
 .app.guided .tl-head[data-track], .app.guided .track { display: none; }

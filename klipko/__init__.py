@@ -1,3 +1,3 @@
 """Klipko – jednoduchý střihový program pro začátečníky."""
 
-__version__ = "0.1.2"
+__version__ = "0.1.3"

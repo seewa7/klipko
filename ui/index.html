@@ -29,6 +29,7 @@
     <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></symbol>
     <symbol id="i-film" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 3v18M17 3v18M3 8h4M3 16h4M17 8h4M17 16h4"/></symbol>
     <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="m19 15 .7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/></symbol>
+    <symbol id="i-magnet" viewBox="0 0 24 24"><path d="M6 3v8a6 6 0 0 0 12 0V3"/><path d="M6 3h4v8a2 2 0 0 0 4 0V3h4M6 7h4M14 7h4"/></symbol>
     <symbol id="i-zoom-in" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3M11 8v6M8 11h6"/></symbol>
     <symbol id="i-zoom-out" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3M8 11h6"/></symbol>
     <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 2 4.2 2 8 0 5.5-4.8 10-10 10Z"/><path d="M2 21c0-3 1.9-5.4 5.1-6"/></symbol>
@@ -174,6 +175,8 @@
           <button class="tool-btn magic" id="silence-btn" data-tip="Vystřihnout pauzy, kde nikdo nemluví"><svg><use href="#i-scissors"/></svg>Odstranit ticho</button>
         </div>
         <div class="tool-group">
+          <button class="tool-btn toggle" id="magnet-btn" aria-pressed="true"><svg><use href="#i-magnet"/></svg>Magnet</button>
+          <span class="sep"></span>
           <button class="icon-btn sm" id="zoom-out"><svg><use href="#i-zoom-out"/></svg></button>
           <input type="range" id="zoom" min="10" max="200" value="60" aria-label="Přiblížení časové osy">
           <button class="icon-btn sm" id="zoom-in"><svg><use href="#i-zoom-in"/></svg></button>

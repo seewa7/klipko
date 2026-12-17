@@ -55,7 +55,8 @@ export function planSilenceRemoval(p = S.project) {
   }
   if (!cuts) return null;
 
-  // nové pozice kousků (magnetická stopa je za sebe naskládá sama)
+  // nové pozice kousků: naskládáme je za sebe jako magnetická stopa (i když je magnet vypnutý –
+  // černé mezery jsou taky ticho, takže zmizí s ním)
   const video = pieces.map((x) => ({ ...x.clip }));
   normalize({ tracks: { video, text: [], sticker: [], audio: [] } });
   pieces.forEach((x, i) => { x.newStart = video[i].start; });
