@@ -338,41 +338,6 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
 .inspector .tr-grid { grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 4px; }
 .inspector .tr-card { cursor: pointer; padding: 6px 6px 8px; }
 
-/* Udělej to za mě */
-.magic-btn {
-  background: linear-gradient(var(--panel-solid), var(--panel-solid)) padding-box, var(--grad) border-box;
-  border: 1.5px solid transparent; color: #fff;
-}
-.magic-btn svg { color: var(--amber); animation: twinkle 2.4s ease-in-out infinite; }
-.magic-btn:hover { background: linear-gradient(#221a33, #221a33) padding-box, var(--grad) border-box; box-shadow: 0 8px 24px -10px rgba(255,79,163,.9); }
-.magic { text-align: center; }
-.magic-hero { font-size: 50px; line-height: 1; margin: 2px 0 10px; display: inline-block; animation: wiggle 2.6s var(--ease) infinite; }
-.magic-steps { display: flex; flex-direction: column; gap: 8px; margin-bottom: 20px; }
-.magic-step {
-  display: grid; grid-template-columns: 40px 1fr auto auto; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px;
-  background: var(--raised); border: 1px solid var(--line); cursor: pointer; transition: background .25s, border-color .25s, opacity .3s, transform .35s var(--spring);
-  animation: rise .5s var(--ease) both;
-}
-.magic-step:nth-child(2) { animation-delay: .05s; } .magic-step:nth-child(3) { animation-delay: .1s; }
-.magic-step:nth-child(4) { animation-delay: .15s; } .magic-step:nth-child(5) { animation-delay: .2s; }
-.magic-step.na { opacity: .5; cursor: default; }
-.ms-icon { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-size: 20px; background: var(--raised-2); }
-.ms-text b { display: block; font-size: 14px; }
-.ms-text small { display: block; color: var(--text-3); font-size: 12px; margin-top: 2px; line-height: 1.35; }
-.ms-state { width: 22px; height: 22px; }
-/* během práce: místo vypínačů stav kroku */
-.running .magic-step .switch, .magic-step.done .switch, .magic-step.failed .switch, .magic-step.skipped .switch { display: none; }
-.magic-step.waiting { opacity: .55; }
-.magic-step.skipped { opacity: .3; }
-.magic-step.busy { border-color: var(--pink); background: rgba(255,79,163,.08); transform: scale(1.02); }
-.magic-step.busy .ms-state { border-radius: 50%; border: 3px solid var(--raised-2); border-top-color: var(--pink); animation: spin .8s linear infinite; }
-.magic-step.done .ms-state, .magic-step.failed .ms-state { display: grid; place-items: center; border-radius: 50%; color: #fff; font-size: 13px; font-weight: 900; animation: pop-in .45s var(--spring) both; }
-.magic-step.done .ms-state { background: var(--green); }
-.magic-step.done .ms-state::after { content: "✓"; }
-.magic-step.failed .ms-state { background: var(--red); }
-.magic-step.failed .ms-state::after { content: "!"; }
-.magic-step.done small { color: var(--green); }
-.magic-step.failed small { color: #FFB3BA; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 /* filtry obrazu */
@@ -726,7 +691,7 @@ details.err pre { white-space: pre-wrap; max-height: 160px; overflow: auto; back
 .app.guided[data-gtracks=""] .timeline { display: none; }
 /* přechody mají v průvodci svůj krok – na ose by „+“ mezi záběry jen mátlo */
 .app.guided .junction { display: none; }
-.app.guided .sidebar, .app.guided .inspector, .app.guided #magic-btn, .app.guided #export-btn,
+.app.guided .sidebar, .app.guided .inspector, .app.guided #export-btn,
 .app.guided #autosub-btn, .app.guided #silence-btn, .app.guided .tl-toolbar .sep { display: none; }
 .app.guided .tl-heads, .app.guided .tl-content { grid-template-rows: 26px; grid-auto-rows: 48px; }
 .app.guided .tl-content { height: auto; }
@@ -828,7 +793,6 @@ details.err pre { white-space: pre-wrap; max-height: 160px; overflow: auto; back
 }
 @media (max-width: 1220px) {
   .segmented button { font-size: 0; gap: 0; }
-  .magic-btn span { display: none; }
   .save-state .label { display: none; }
 }
 @media (max-width: 900px) {

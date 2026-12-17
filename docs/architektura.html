@@ -465,7 +465,6 @@ footer { padding-block: 40px 56px; border-top: 1px solid var(--line); color: var
     </div>
     <div class="subgrid">
       <div class="term"><b>Zpět / Znovu</b><p>Před každou změnou se kopie projektu uloží do zásobníku. Rychlé změny za sebou (psaní, posuvník) se slijí do jednoho kroku.</p></div>
-      <div class="term"><b>beginBatch() / endBatch()</b><p>Složená akce, třeba celé „Udělej to za mě“, se vrátí jedním Ctrl+Z.</p></div>
       <div class="term"><b>Automatické ukládání</b><p>0,7 s po poslední změně jde projekt na <code>PUT /api/project</code>. Při zavření okna se uloží hned.</p></div>
       <div class="term"><b>Dva režimy, jeden stav</b><p>Průvodce i plný editor pracují se stejným projektem. Průvodce jen schová části rozhraní, takže se mezi nimi dá kdykoli přejít.</p></div>
     </div>
@@ -718,14 +717,14 @@ const M = {
   'ffmpeg_tools.py': { L: 'be', g: 'základ', n: 235, d: 'Jediné místo, které spouští FFmpeg: zjistí typ a rozměry souboru, vybere nejrychlejší kodér, najde řeč a hlásí průběh.', u: ['paths.py'] },
   'paths.py':        { L: 'be', g: 'základ', n: 30,  d: 'Všechny složky na jednom místě: workspace, bin, models, assets.', u: [] },
   // rozhraní
-  'app.js':       { L: 'ui', g: 'vstup', n: 230, d: 'Start aplikace: načte stav, ukáže úvodní volbu režimu, hlavičku a klávesové zkratky.', u: ['api.js', 'actions.js', 'guide.js', 'inspector.js', 'panels.js', 'player.js', 'timeline.js', 'exporter.js', 'magic.js', 'silence.js', 'util.js'] },
+  'app.js':       { L: 'ui', g: 'vstup', n: 228, d: 'Start aplikace: načte stav, ukáže úvodní volbu režimu, hlavičku a klávesové zkratky.', u: ['api.js', 'actions.js', 'guide.js', 'inspector.js', 'panels.js', 'player.js', 'timeline.js', 'exporter.js', 'silence.js', 'util.js'] },
   'guide.js':     { L: 'ui', g: 'obrazovky', n: 614, d: 'Průvodce „Krok za krokem“: 8 kroků od nahrání po export. Zjednodušenou časovou osu ukáže jen tam, kde je potřeba.', u: ['store.js', 'effects.js', 'timeline.js', 'panels.js', 'magic.js', 'silence.js', 'ducking.js', 'exporter.js', 'player.js', 'util.js'] },
   'timeline.js':  { L: 'ui', g: 'obrazovky', n: 484, d: 'Časová osa: kreslení klipů, přesouvání, ořezávání a přetahování z levého panelu.', u: ['actions.js', 'effects.js', 'stickers.js', 'ducking.js', 'looks.js', 'player.js', 'util.js'] },
   'player.js':    { L: 'ui', g: 'obrazovky', n: 350, d: 'Náhled skládaný za běhu ze dvou vrstev videa, s hudbou, efekty kamery, nálepkami a texty.', u: ['effects.js', 'looks.js', 'stickers.js', 'ducking.js', 'util.js'] },
   'panels.js':    { L: 'ui', g: 'obrazovky', n: 307, d: 'Levý panel: Média, Text, Zvuky, Přechody, Efekty a Nálepky.', u: ['store.js', 'timeline.js', 'effects.js', 'stickers.js', 'ducking.js', 'util.js'] },
   'inspector.js': { L: 'ui', g: 'obrazovky', n: 389, d: 'Pravý panel s vlastnostmi vybraného klipu: síla efektu, filtr, rychlost, animace.', u: ['store.js', 'effects.js', 'looks.js', 'stickers.js', 'panels.js', 'ducking.js', 'util.js'] },
   'exporter.js':  { L: 'ui', g: 'obrazovky', n: 106, d: 'Okno „Uložit video“: připraví PNG textů a nálepek, pošle export a ukazuje průběh.', u: ['store.js', 'api.js', 'textimg.js', 'stickers.js', 'ducking.js', 'looks.js', 'player.js', 'util.js'] },
-  'magic.js':     { L: 'ui', g: 'chytré funkce', n: 312, d: '„Udělej to za mě“: ticho, přechody, titulky, efekty a hudba jedním kliknutím a vrátí se jedním Ctrl+Z.', u: ['store.js', 'api.js', 'silence.js', 'ducking.js', 'actions.js', 'player.js', 'util.js'] },
+  'magic.js':     { L: 'ui', g: 'chytré funkce', n: 96, d: 'Pomocné funkce pro průvodce: zoomy a pohyb kamery na stopě Efekty a hudba do pozadí přes celé video.', u: ['store.js', 'api.js', 'ducking.js', 'actions.js', 'util.js'] },
   'silence.js':   { L: 'ui', g: 'chytré funkce', n: 116, d: 'Vystřihne pauzy bez řeči a posune texty, nálepky a zvuky, aby seděly na stejné místo.', u: ['store.js', 'ducking.js', 'util.js'] },
   'actions.js':   { L: 'ui', g: 'chytré funkce', n: 370, d: 'Akce uživatele: přidat, rozdělit, smazat, importovat, vygenerovat titulky. Nastaví formát podle prvního videa.', u: ['api.js', 'effects.js', 'stickers.js', 'ducking.js', 'util.js'] },
   'effects.js':   { L: 'ui', g: 'obsah', n: 62,  d: 'Vzorce efektů kamery: přiblížení, oddálení, rychlý zoom, posun a otřes. Stejné vzorce má export.py.', u: ['store.js', 'util.js'] },
@@ -733,7 +732,7 @@ const M = {
   'ducking.js':   { L: 'ui', g: 'obsah', n: 106, d: 'Z úseků řeči spočítá, kdy a jak moc ztišit hudbu.', u: ['store.js', 'util.js'] },
   'stickers.js':  { L: 'ui', g: 'obsah', n: 79,  d: 'Emoji vykreslené do PNG přes canvas a jejich animace.', u: ['store.js', 'util.js'] },
   'textimg.js':   { L: 'ui', g: 'obsah', n: 98,  d: 'Texty a titulky vykreslené do PNG pro export, stejným písmem a obrysem jako v náhledu.', u: [] },
-  'store.js':     { L: 'ui', g: 'základ', n: 240, d: 'Centrální stav projektu, události, Zpět/Znovu a automatické ukládání.', u: ['api.js', 'util.js'] },
+  'store.js':     { L: 'ui', g: 'základ', n: 225, d: 'Centrální stav projektu, události, Zpět/Znovu a automatické ukládání.', u: ['api.js', 'util.js'] },
   'api.js':       { L: 'ui', g: 'základ', n: 60,  d: 'Volání backendu přes HTTP a čekání na dokončení úloh.', u: [] },
   'util.js':      { L: 'ui', g: 'základ', n: 176, d: 'Drobnosti: formát času, české tvary slov, toasty, modální okna, konfety.', u: [] },
 };
@@ -818,8 +817,8 @@ show('store.js');
 // ---------- graf kódu ----------
 const rows = [
   ...Object.entries(M).map(([id, m]) => ({ id, n: m.n, c: LAYERS[m.L].c })),
-  { id: 'style.css', n: 847, c: 'var(--pink)' },
-  { id: 'index.html', n: 231, c: 'var(--pink)' },
+  { id: 'style.css', n: 811, c: 'var(--pink)' },
+  { id: 'index.html', n: 230, c: 'var(--pink)' },
 ].sort((a, b) => b.n - a.n);
 const CMAX = rows[0].n;
 document.getElementById('chart').innerHTML = rows.map((r) =>
@@ -962,7 +961,7 @@ const MAP = [
     ['Efekty kamery', 'effects.js', 'Přiblížení, oddálení, rychlý zoom, posun a otřes.'],
     ['Nálepky a texty', 'stickers.js · textimg.js', 'Emoji a nadpisy s animacemi nástupu.'],
     ['Hudba a ztišení', 'ducking.js', 'Podkres, zvukové efekty a hudba, která se pod řečí sama ztiší.'],
-    ['Udělej to za mě', 'magic.js · silence.js', 'Odstranění ticha, přechody, titulky, efekty a hudba jedním kliknutím.'],
+    ['Odstranit ticho', 'silence.js', 'Vystřihne pauzy, kde nikdo nemluví, a posune s nimi titulky i zvuky.'],
   ] },
   { name: 'Data', c: 'var(--disk)', side: -1, x: 330, y: 410, where: 'workspace/', d: 'Všechno se ukládá do složky vedle programu. Žádná databáze.', leaves: [
     ['project.json', 'workspace/', 'Aktuální projekt: formát, styl titulků a pět stop s klipy.'],

@@ -270,7 +270,7 @@ function afterImport(items) {
     const visual = items.filter((m) => m.kind !== 'audio');
     if (visual.length) {
       appendClips(visual);
-      toast('Video je na časové ose 👇 Zkus nahoře ✨ Udělej to za mě!', { type: 'success', timeout: 6000 });
+      toast('Video je na časové ose 👇', { type: 'success' });
       return;
     }
   }

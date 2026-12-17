@@ -233,7 +233,7 @@ def _subtitles(media: dict, raw: list) -> dict:
 
 def start_transcription(media: dict, language: str = "cs", on_done=None) -> jobs.Job:
     """Přepíše řeč z média. Hotový přepis se uloží k médiu (media["transcript"]),
-    takže podruhé (Auto titulky → Udělej to za mě) už whisper nemusí poslouchat znovu.
+    takže podruhé (třeba „Napsat titulky znovu“ v průvodci) už whisper nemusí poslouchat znovu.
     on_done(media) se zavolá po novém přepisu – server pak uloží knihovnu."""
     def work(job: jobs.Job) -> dict:
         binary, model = whisper_binary(), whisper_model()

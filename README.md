@@ -64,7 +64,7 @@ Volitelné. Používá **whisper.cpp**, který běží offline jen na procesoru:
 2. **Model:** stáhni `ggml-large-v3-turbo-q5_0.bin` (547 MB) z Hugging Face, repozitář
    `ggerganov/whisper.cpp`, a dej ho do `models/`.
    Kontrolní součet SHA-1: `e050f7970618a659205450ad97eb95a18d69c9ee`.
-3. Restartuj Klipko. Tlačítko **✨ Auto titulky** i krok titulků v „Udělej to za mě“ teď fungují.
+3. Restartuj Klipko. Tlačítko **✨ Auto titulky** i krok Titulky v průvodci teď fungují.
 
 Když je v `models/` víc modelů, Klipko vezme ten nejlepší (pořadí je v `MODEL_PREFERENCE`
 v `transcribe.py`). Po přidání lepšího modelu se uložené přepisy udělají znovu.
@@ -125,7 +125,7 @@ před přepisem) výsledky nezlepšil, proto ho Klipko nedělá.
 | `ui/js/guide.js` | jednoduchý režim: průvodce „Krok za krokem“ |
 | `ui/js/ducking.js` | úseky řeči a ztišení hudby pod řečí |
 | `ui/js/silence.js` | Odstranit ticho |
-| `ui/js/magic.js` | Udělej to za mě |
+| `ui/js/magic.js` | zoomy a hudba do pozadí pro průvodce |
 | `ui/js/looks.js` | filtry obrazu (barevná matice) |
 | `ui/js/util.js` | drobnosti: formát času, české tvary slov, okna, toasty |
 | `assets/sfx/`, `assets/music/` | zvukové efekty a hudba (vygenerované FFmpegem) |
@@ -238,7 +238,7 @@ nejpozději začatý je vnější podmínka. Mimo efekty je z = 1 a `scale` sní
 Změřeno na 10 s videa 1080×1920: s výrazem 0,17 s, bez filtru 0,26 s (v rámci šumu měření),
 s plynulým přiblížením po celou dobu o 0,4 s déle. Školní PC to tedy nezdrží.
 
-„Udělej to za mě“ přidá efekty podle triku z YouTube: po vystřižení ticha jsou za sebou
+Krok Efekty v průvodci („Přidej zoomy za mě“) přidá efekty podle triku z YouTube: po vystřižení ticha jsou za sebou
 kousky téhož záběru a každý střih „poskočí“. Každý druhý kousek proto dostane rychlý
 zoom (zvětšení 1,2), takže střih nepůsobí jako chyba, ale jako záměr.
 Fotky se střídavě přibližují a oddalují, delší samostatné mluvení se nenápadně přiblíží.
@@ -315,23 +315,6 @@ automaticky a export se kvůli tomu nemusel měnit.
 
 Změřeno na exportu: pauzy 1,5 s se zkrátily na 0,4 s (= rezervy). Titulek, který byl
 uprostřed věty v čase 5,0 s, je po střihu na 2,553 s, tedy pořád na stejném slově.
-
-### Jak funguje „Udělej to za mě“
-
-Skládá dohromady funkce, které už program umí (`ui/js/magic.js`). Každý krok má `check()`,
-který předem řekne, co udělá nebo proč ho přeskočí, a `run()`. Na pořadí záleží:
-
-1. **Ticho** jako první, protože mění celou osu.
-2. **Přechody** (prolnutí 0,6 s) jen mezi *různými* záběry. Mezi kousky stejného videa po
-   vystřižení ticha ne, prolnutí uprostřed věty by „snědlo“ slova. Přechody posouvají klipy,
-   proto se s nimi posunou i texty, nálepky a zvuky.
-3. **Titulky** až po přechodech, jinak by se rozjely s řečí.
-4. **Hudba:** přednost má hudba z knihovny, jinak vestavěná. Opakuje se, dokud nepokryje
-   celé video, a ztiší se pod řečí.
-5. **Nadpis** s názvem projektu na první 2,5 s.
-
-Aby šlo všechno vrátit jedním Ctrl+Z, `store.js` umí `beginBatch()` / `endBatch()`.
-Všechny `commit()` mezi nimi uloží do historie jen jeden snímek.
 
 Vestavěná hudba je pomocí FFmpeg filtru `aevalsrc` (matematický výraz → zvuk) vygenerovaná
 smyčka: akordy C–G–Am–F, basa, arpeggio, kopák a hi-hat. Má `builtin: "music"`,
@@ -421,7 +404,7 @@ nové R, G, B = kombinace starých + posun.
 - Titulky ve 3 stylech (Titulek, TikTok, Nadpis) a 4 animacích, při exportu se vypálí do videa
 - **Efekty kamery** s vlastní stopou: pomalé přiblížení a oddálení, rychlý zoom (push in tam
   a zpátky), posun do strany a otřes. Přetáhnou se na časovou osu, délka jde tažením za kraj, síla
-  a bod přiblížení vpravo. V „Udělej to za mě“ skryjí skoky po vystřižení ticha.
+  a bod přiblížení vpravo. V průvodci („Přidej zoomy za mě“) skryjí skoky po vystřižení ticha.
 - **Přechody** mezi klipy: prolnutí, zatmění a posun. Stačí je přetáhnout na spoj
   nebo kliknout, délka jde nastavit a jedním tlačítkem je dáš mezi všechny klipy.
 - **Nálepky a emoji** (48 kusů ve 4 skupinách) s animacemi Vyskočí, Třese se a Přiletí.
@@ -433,9 +416,6 @@ nové R, G, B = kombinace starých + posun.
   stejná, na ose je u klipu štítek 🐢 / 🐇.
 - **Odstranit ticho:** jedním tlačítkem vystřihne pauzy, kde nikdo nemluví. Před střihem
   ukáže, kolik pauz a sekund najde, posune titulky, nálepky i zvuky a Ctrl+Z vše vrátí.
-- **✨ Udělej to za mě:** jedním kliknutím odstraní ticho, přidá přechody mezi záběry, zoomy,
-  titulky z řeči, hudbu do pozadí a úvodní nadpis. Předem ukáže, co udělá (kroky jdou vypnout),
-  pak je animovaně odškrtává a Ctrl+Z vrátí všechno jedním krokem.
 - Vestavěná podkresová hudba „Pohoda“ (16s smyčka vygenerovaná FFmpegem, žádná autorská práva)
 - **Filtry obrazu:** 8 předvoleb (Teplý, Studený, Živý, Retro, Film, Sen, Černobílý, Noir)
   s náhledem na vlastním klipu, síla filtru a ruční jas, kontrast a sytost.
@@ -457,7 +437,7 @@ nové R, G, B = kombinace starých + posun.
 5. **Střih přes text**: smažeš slovo v přepisu a zmizí i z videa
 6. **Volba citlivosti** u Odstranit ticho (jen dlouhé pauzy / i krátké nádechy)
 7. **Vlastní LUT filtry** (soubory `.cube` z Photoshopu nebo DaVinci), ve FFmpegu `lut3d`
-8. **Víc vestavěné hudby** (veselá, napínavá, klidná) a výběr nálady v „Udělej to za mě“
+8. **Víc vestavěné hudby** (veselá, napínavá, klidná) a výběr nálady v kroku Hudba průvodce
 
 ## Známá omezení
 

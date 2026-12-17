@@ -4,7 +4,6 @@ import { autoSubtitles, deleteSelected, pollMedia, splitAtPlayhead, uploadFiles 
 import { api } from './api.js';
 import { openExport } from './exporter.js';
 import { initGuide, leaveGuide, savedStep, startGuide } from './guide.js';
-import { openMagic } from './magic.js';
 import { removeSilence } from './silence.js';
 import { initInspector } from './inspector.js';
 import { initPanels } from './panels.js';
@@ -123,7 +122,6 @@ function initTopbar() {
   $('#delete-btn').addEventListener('click', deleteSelected);
   $('#autosub-btn').addEventListener('click', autoSubtitles);
   $('#silence-btn').addEventListener('click', removeSilence);
-  $('#magic-btn').addEventListener('click', openMagic);
 
   const name = $('#project-name');
   name.addEventListener('input', () => commit((p) => { p.name = name.value || 'Můj projekt'; }, { key: 'name' }));

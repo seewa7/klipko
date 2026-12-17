@@ -272,7 +272,7 @@ Rozhraní je rozdělené do 18 modulů. Spodní vrstvy nevědí nic o horních.
 │  exporter.js    okno „Uložit video“                                           │
 └───────────────────────────────────────────────────────────────────────────────┘
 ┌─ CHYTRÉ FUNKCE ───────────────────────────────────────────────────────────────┐
-│  magic.js       „Udělej to za mě“ (ticho → přechody → titulky → efekty → hudba)│
+│  magic.js       zoomy a hudba do pozadí pro průvodce                          │
 │  silence.js     Odstranit ticho                                               │
 │  actions.js     akce uživatele: přidat, rozdělit, smazat, import, titulky    │
 └───────────────────────────────────────────────────────────────────────────────┘
@@ -328,8 +328,7 @@ Ostatní moduly se měnit nemusí.
 
 **Zpět/Znovu:** před každou změnou se uloží kopie projektu (JSON řetězec) do zásobníku
 `past`. Rychlé změny za sebou (psaní textu, tažení posuvníku) se slijí do jednoho kroku.
-Složené akce (třeba celé „Udělej to za mě“) se obalí `beginBatch()`/`endBatch()`,
-takže se vrátí jedním Ctrl+Z.
+Vrácení je pak jen `JSON.parse`, takže se mezi kroky nic nesdílí odkazem.
 
 **Automatické ukládání:** 0,7 s po poslední změně se projekt pošle na `PUT /api/project`.
 Když se okno zavře dřív, uloží se hned.

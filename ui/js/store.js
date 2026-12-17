@@ -121,21 +121,6 @@ const future = [];
 const LIMIT = 150;
 let lastKey = null;
 let lastTime = 0;
-let batching = false;
-
-/** Všechny commity mezi beginBatch() a endBatch() půjdou vrátit jedním Ctrl+Z. */
-export function beginBatch() {
-  past.push(JSON.stringify(S.project));
-  if (past.length > LIMIT) past.shift();
-  future.length = 0;
-  batching = true;
-  lastKey = null;
-}
-
-export function endBatch() {
-  batching = false;
-  lastKey = null;
-}
 
 /**
  * Každá změna projektu jde přes commit(), aby šla vrátit.
@@ -143,7 +128,7 @@ export function endBatch() {
  */
 export function commit(fn, { key = null } = {}) {
   const now = Date.now();
-  if (!batching && !(key && key === lastKey && now - lastTime < 1500)) {
+  if (!(key && key === lastKey && now - lastTime < 1500)) {
     past.push(JSON.stringify(S.project));
     if (past.length > LIMIT) past.shift();
   }
